@@ -75,6 +75,15 @@ const PRAISE = ["כל הכבוד! 🎉", "מעולה! ⭐", "יופי! 👏", "�
 const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 
 function h(html) { app.innerHTML = html; }
+let SCREEN = 0; // עולה בכל מעבר מסך, כדי שטיימרים ישנים לא יפעלו על מסך חדש
+
+// שורת ניווט: הקודם / הבא
+function navRow(q, showNext, last, nextLabel) {
+  return `<div class="row nav">
+    <button class="btn secondary" id="prevQ" ${q === 0 ? "disabled" : ""}>➡ הקודם</button>
+    <button class="btn" id="nextQ" ${showNext ? "" : "hidden"}>${nextLabel || (last ? "סיום 🎉" : "הבא ⬅")}</button>
+  </div>`;
+}
 function topicById(id) { return TOPICS.find(t => t.id === id); }
 
 // ---------- ניווט ----------
@@ -88,6 +97,7 @@ window.addEventListener("hashchange", route);
 app.addEventListener("click", e => { const el = e.target.closest("[data-say]"); if (el) say(el.dataset.say); });
 
 function route() {
+  SCREEN++;
   speechSynthesis && speechSynthesis.cancel();
   const [page, topicId, act] = location.hash.replace(/^#\/?/, "").split("/");
   window.scrollTo(0, 0);
@@ -208,88 +218,55 @@ function showCards(t) {
 
 // ---------- חידון (שומעים / קוראים) ----------
 function showQuiz(t, mode) {
-  const questions = shuffle(t.words);
-  let q = 0, mistakes = 0;
-
-  const draw = () => {
-    const w = questions[q];
-    const opts = shuffle([w, ...pickOthers(t.words, w, 3)]);
-    const prompt = mode === "listen"
-      ? `<button class="speak" id="spk" style="width:110px;height:110px;font-size:3.5rem">🔊</button>
+  const val = x => mode === "listen" ? x.pic : mode === "translate" ? x.he : x.en;
+  const items = t.words.map(w => ({
+    prompt: mode === "listen"
+      ? `<button class="speak" data-say="${w.en}" style="width:110px;height:110px;font-size:3.5rem">🔊</button>
          <p>${G(KID, "לחצי על הרמקול, ואז בחרי", "לחץ על הרמקול, ואז בחר")} את התמונה הנכונה</p>`
       : mode === "translate"
       ? `<div class="flash"><div class="word en say" data-say="${w.en}">${w.en} 🔊</div></div><p>מה התרגום בעברית?</p>`
-      : `<div class="flash"><div class="pic">${w.pic}</div></div><p>איך אומרים באנגלית?</p>`;
-    h(`
-      <div class="panel">
-        <div class="progress">שאלה ${q + 1} / ${questions.length}</div>
-        ${prompt}
-        <div class="choices ${mode === "read" ? "en" : ""}">
-          ${opts.map((o, k) => `<button class="choice ${mode === "listen" ? "pic" : ""}" data-k="${k}">
-            ${mode === "listen" ? o.pic : mode === "translate" ? o.he : o.en}</button>`).join("")}
-        </div>
-        <div class="feedback" id="fb"></div>
-      </div>`);
-    if (mode === "listen") { say(w.en); document.getElementById("spk").onclick = () => say(w.en); }
-    if (mode === "translate") say(w.en);
-
-    let locked = false, firstTry = true;
-    app.querySelectorAll(".choice").forEach(b => b.onclick = () => {
-      if (locked) return;
-      const o = opts[b.dataset.k];
-      const fb = document.getElementById("fb");
-      if (o === w) {
-        locked = true;
-        b.classList.add("right"); beep(true);
-        fb.className = "feedback ok"; fb.textContent = praise() + (mode === "translate" ? `  ${w.en} = ${w.he}` : "");
-        say(w.en);
-        setTimeout(() => { q++; q < questions.length ? draw() : finish(); }, 1300);
-      } else {
-        if (firstTry) { mistakes++; firstTry = false; }
-        b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); beep(false);
-        fb.className = "feedback bad"; fb.textContent = G(KID, "כמעט! נסי תשובה אחרת 💪", "כמעט! נסה תשובה אחרת 💪");
-        if (mode === "read") say(o.en);
-      }
-    });
-  };
-
-  const finish = () => {
-    const ratio = 1 - mistakes / questions.length;
-    const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
-    saveStars(t.id + ":" + mode, stars);
-    showDone(t, stars, `צדקת בפעם הראשונה ב-${questions.length - mistakes} מתוך ${questions.length}`);
-  };
-  draw();
+      : `<div class="flash"><div class="pic">${w.pic}</div></div><p>איך אומרים באנגלית?</p>`,
+    options: [w, ...pickOthers(t.words, w, 3)].map(val),
+    ok: val(w),
+    en: mode === "read",
+    say: mode === "read" ? null : w.en,
+    sayOnRight: mode === "read" ? null : w.en,
+    note: mode === "translate" ? `<span class="en say" data-say="${w.en}">${w.en}</span> = ${w.he}` : "",
+  }));
+  runMC({ items, saveKey: t.id + ":" + mode, back: t, backLabel: "חזרה לנושא", auto: true, choiceClass: mode === "listen" ? "pic" : "" });
 }
 
 // ---------- איות ----------
 function showSpell(t) {
   const questions = shuffle(t.words.filter(w => /^[a-z]+$/.test(w.en))).slice(0, 6);
-  let q = 0, mistakes = 0;
+  const st = questions.map(w => ({ done: false, tiles: shuffle(w.en.toUpperCase().split("").map(c => ({ c }))) }));
+  const scr = SCREEN;
+  let q = 0, mistakes = 0, token = 0;
+  const go = d => { q += d; q < questions.length ? draw() : finish(); };
 
   const draw = () => {
-    const w = questions[q];
+    const my = ++token, w = questions[q], s = st[q];
     const target = w.en.toUpperCase().split("");
     let typed = [];
-    const tiles = shuffle(target.map((c, i) => ({ c, i })));
     h(`
       <div class="panel">
         <div class="progress">מילה ${q + 1} / ${questions.length}</div>
-        <div class="flash"><div class="pic">${w.pic}</div></div>
-        <div>${w.he} <button class="speak" id="spk" style="width:48px;height:48px;font-size:1.4rem">🔊</button></div>
-        <div class="slots en">${target.map(() => '<div class="slot"></div>').join("")}</div>
-        <div class="tiles en">${tiles.map((x, k) => `<button class="tile" data-k="${k}">${x.c}</button>`).join("")}</div>
-        <div class="row"><button class="btn secondary" id="undo">↩ מחק</button></div>
-        <div class="feedback" id="fb"></div>
+        <div class="flash"><div class="pic say" data-say="${w.en}">${w.pic}</div></div>
+        <div>${w.he} <button class="speak" data-say="${w.en}" style="width:48px;height:48px;font-size:1.4rem">🔊</button></div>
+        <div class="slots en">${target.map(c => `<div class="slot">${s.done ? c : ""}</div>`).join("")}</div>
+        <div class="tiles en">${s.tiles.map((x, k) => `<button class="tile" data-k="${k}" ${s.done ? "disabled" : ""}>${x.c}</button>`).join("")}</div>
+        <div class="row"><button class="btn secondary" id="undo" ${s.done ? "hidden" : ""}>↩ מחק</button></div>
+        <div class="feedback ${s.done ? "ok" : ""}" id="fb">${s.done ? "✅ " + w.en : ""}</div>
+        ${navRow(q, s.done, q === questions.length - 1)}
       </div>`);
-    say(w.en);
-    document.getElementById("spk").onclick = () => say(w.en);
-    const slots = app.querySelectorAll(".slot");
-    const fb = document.getElementById("fb");
-    const btns = app.querySelectorAll(".tile");
+    if (!s.done) say(w.en);
+    const slots = app.querySelectorAll(".slot"), fb = document.getElementById("fb"), nx = document.getElementById("nextQ");
+    document.getElementById("prevQ").onclick = () => { if (q > 0) go(-1); };
+    nx.onclick = () => go(1);
 
-    btns.forEach(b => b.onclick = () => {
-      const x = tiles[b.dataset.k];
+    app.querySelectorAll(".tile").forEach(b => b.onclick = () => {
+      if (s.done) return;
+      const x = s.tiles[b.dataset.k];
       if (x.c !== target[typed.length]) {
         mistakes++;
         fb.className = "feedback bad"; fb.textContent = G(KID, "אופס, נסי אות אחרת 🙂", "אופס, נסה אות אחרת 🙂");
@@ -302,9 +279,11 @@ function showSpell(t) {
       say(x.c.toLowerCase());
       fb.textContent = "";
       if (typed.length === target.length) {
+        s.done = true; beep(true);
         fb.className = "feedback ok"; fb.textContent = "כל הכבוד! 🎉";
+        nx.hidden = false; document.getElementById("undo").hidden = true;
         setTimeout(() => say(w.en), 400);
-        setTimeout(() => { q++; q < questions.length ? draw() : finish(); }, 1600);
+        setTimeout(() => { if (my === token && scr === SCREEN) go(1); }, 1800);
       }
     });
     document.getElementById("undo").onclick = () => {
@@ -366,7 +345,9 @@ function matches(heard, target) {
 
 function showSpeak(t) {
   const questions = shuffle(t.words);
-  let q = 0, firstTryOk = 0;
+  const st = questions.map(() => ({ ok: false, first: null, tries: 0 }));
+  const scr = SCREEN;
+  let q = 0, token = 0;
 
   if (!SR) {
     h(`<div class="panel"><div style="font-size:4rem">🎤😕</div>
@@ -375,10 +356,10 @@ function showSpeak(t) {
       <a class="btn" href="#/topic/${t.id}">חזרה</a></div>`);
     return;
   }
+  const go = d => { q += d; q < questions.length ? draw() : finish(); };
 
   const draw = () => {
-    const w = questions[q];
-    let tries = 0;
+    const my = ++token, w = questions[q], s = st[q];
     h(`
       <div class="panel">
         <div class="progress">מילה ${q + 1} / ${questions.length}</div>
@@ -388,38 +369,41 @@ function showSpeak(t) {
           <div class="heb">${w.he}</div>
         </div>
         <p>${G(KID, "לחצי על המיקרופון ותגידי", "לחץ על המיקרופון ותגיד")} את המילה באנגלית</p>
-        <button class="mic" id="mic">🎤</button>
+        <button class="mic ${s.ok ? "ok" : ""}" id="mic">🎤</button>
         <div class="heard en" id="heard"></div>
-        <div class="feedback" id="fb"></div>
-        <div class="row"><button class="btn secondary" id="skip">${G(KID, "דלגי", "דלג")} ⬅</button></div>
+        <div class="feedback ${s.ok ? "ok" : ""}" id="fb">${s.ok ? "✅ אמרת נכון!" : ""}</div>
+        ${navRow(q, true, q === questions.length - 1, s.ok || s.tries ? "" : G(KID, "דלגי ⬅", "דלג ⬅"))}
       </div>`);
     const mic = document.getElementById("mic"), fb = document.getElementById("fb"), heard = document.getElementById("heard");
-    let busy = false, done = false;
-    const next = () => { q++; q < questions.length ? draw() : finish(); };
-    document.getElementById("skip").onclick = () => { done = true; next(); };
+    document.getElementById("prevQ").onclick = () => { if (q > 0) go(-1); };
+    document.getElementById("nextQ").onclick = () => go(1);
+    let busy = false;
 
     mic.onclick = () => {
-      if (busy || done) return;
+      if (busy) return;
       speechSynthesis.cancel();
       const r = new SR();
       r.lang = "en-US"; r.maxAlternatives = 5; r.interimResults = false; r.continuous = false;
       busy = true; mic.classList.add("listening"); fb.textContent = ""; heard.textContent = "מקשיב... 👂";
       let got = false;
       r.onresult = e => {
+        if (my !== token) return;
         got = true;
         const alts = Array.from(e.results[0]).map(a => a.transcript);
         heard.textContent = "שמעתי: \"" + alts[0] + "\"";
-        tries++;
+        s.tries++;
         if (alts.some(a => matches(a, w.en))) {
-          done = true; if (tries === 1) firstTryOk++;
+          if (s.first === null) s.first = true;
+          const wasOk = s.ok; s.ok = true;
           beep(true); fb.className = "feedback ok"; fb.textContent = praise() + " אמרת נכון!";
           mic.classList.add("ok");
-          setTimeout(next, 1700);
+          document.getElementById("nextQ").textContent = q === questions.length - 1 ? "סיום 🎉" : "הבא ⬅";
+          if (!wasOk) setTimeout(() => { if (my === token && scr === SCREEN) go(1); }, 1700);
         } else {
+          if (s.first === null) s.first = false;
           beep(false); fb.className = "feedback bad";
-          fb.textContent = tries >= 3 ? G(KID, "כמעט! תקשיבי עוד פעם ונמשיך 💪", "כמעט! תקשיב עוד פעם ונמשיך 💪") : G(KID, "כמעט! תקשיבי ונסי שוב 💪", "כמעט! תקשיב ונסה שוב 💪");
+          fb.textContent = G(KID, "כמעט! תקשיבי ונסי שוב 💪", "כמעט! תקשיב ונסה שוב 💪");
           setTimeout(() => say(w.en), 500);
-          if (tries >= 3) { done = true; setTimeout(next, 2600); }
         }
       };
       r.onerror = e => {
@@ -434,6 +418,7 @@ function showSpeak(t) {
   };
 
   const finish = () => {
+    const firstTryOk = st.filter(s => s.first === true).length;
     const ratio = firstTryOk / questions.length;
     const stars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
     saveStars(t.id + ":speak", stars);

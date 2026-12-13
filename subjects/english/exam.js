@@ -157,50 +157,56 @@ function showExam(act) {
     </div>`);
 }
 
-// מנוע שאלות אמריקאיות כללי
+// מנוע שאלות אמריקאיות כללי - עם מעבר קדימה ואחורה בין השאלות
+// cfg: items[{prompt, options, ok, en, list, note, say, sayOnRight}], saveKey/key, back, backLabel, auto, choiceClass, keepOrder, onDraw
 function runMC(cfg) {
   const items = cfg.keepOrder ? cfg.items : shuffle(cfg.items);
-  let q = 0, mistakes = 0;
+  const st = items.map(it => ({ opts: shuffle(it.options), done: false, first: null }));
+  const scr = SCREEN;
+  let q = 0, token = 0;
+  const go = d => { q += d; q < items.length ? draw() : finish(); };
   const draw = () => {
-    const it = items[q];
-    const opts = shuffle(it.options);
+    const my = ++token, it = items[q], s = st[q];
     h(`
       <div class="panel">
-        <div class="progress">${cfg.header || ""}שאלה ${q + 1} / ${items.length}</div>
+        <div class="progress">שאלה ${q + 1} / ${items.length}</div>
         ${it.prompt}
         <div class="choices ${it.list ? "list" : ""} ${it.en ? "en" : ""}">
-          ${opts.map((o, k) => `<button class="choice" data-k="${k}">${o}</button>`).join("")}
+          ${s.opts.map((o, k) => `<button class="choice ${cfg.choiceClass || ""} ${s.done && o === it.ok ? "right" : ""}" data-k="${k}">${o}</button>`).join("")}
         </div>
-        <div class="feedback" id="fb"></div>
-        <div class="note" id="note"></div>
-        <div class="row"><button class="btn" id="next" style="visibility:hidden">${q === items.length - 1 ? "סיום 🎉" : "הבא ⬅"}</button></div>
+        <div class="feedback ${s.done ? "ok" : ""}" id="fb">${s.done ? "✅ " + G(KID, "ענית נכון", "ענית נכון") : ""}</div>
+        <div class="note" id="note">${s.done ? it.note || "" : ""}</div>
+        ${navRow(q, s.done, q === items.length - 1)}
       </div>`);
-    if (it.say) say(it.say);
     if (cfg.onDraw) cfg.onDraw();
-    let locked = false, firstTry = true;
-    const fb = document.getElementById("fb");
+    if (!s.done && it.say) say(it.say);
+    const fb = document.getElementById("fb"), nx = document.getElementById("nextQ");
+    document.getElementById("prevQ").onclick = () => { if (q > 0) go(-1); };
+    nx.onclick = () => go(1);
     app.querySelectorAll(".choice").forEach(b => b.onclick = () => {
-      if (locked) return;
-      const o = opts[b.dataset.k];
+      const o = s.opts[b.dataset.k];
+      if (s.done) { if (it.en) say(o); return; }
       if (it.en) say(o);
       if (o === it.ok) {
-        locked = true; b.classList.add("right"); beep(true);
+        s.done = true; if (s.first === null) s.first = true;
+        b.classList.add("right"); beep(true);
         fb.className = "feedback ok"; fb.textContent = praise();
         document.getElementById("note").innerHTML = it.note || "";
-        const nx = document.getElementById("next");
-        nx.style.visibility = "visible";
-        nx.onclick = () => { q++; q < items.length ? draw() : finish(); };
+        nx.hidden = false;
+        if (it.sayOnRight) say(it.sayOnRight);
+        if (cfg.auto) setTimeout(() => { if (my === token && scr === SCREEN) go(1); }, 1500);
       } else {
-        if (firstTry) { mistakes++; firstTry = false; }
+        if (s.first === null) s.first = false;
         b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); beep(false);
         fb.className = "feedback bad"; fb.textContent = G(KID, "כמעט! נסי תשובה אחרת 💪", "כמעט! נסה תשובה אחרת 💪");
       }
     });
   };
   const finish = () => {
+    const mistakes = st.filter(s => s.first === false).length;
     const ratio = 1 - mistakes / items.length;
     const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
-    saveStars("exam:" + cfg.key, stars);
+    saveStars(cfg.saveKey || "exam:" + cfg.key, stars);
     showDone(cfg.back || "#/exam", stars, `צדקת בפעם הראשונה ב-${items.length - mistakes} מתוך ${items.length}`, cfg.backLabel || "חזרה להכנה למבחן");
   };
   draw();
