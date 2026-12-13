@@ -9,8 +9,10 @@ const STORE_KEY = "progress_" + KID.id + "_english";
 
 const ACTIVITIES = [
   { id: "cards",  name: "כרטיסיות",       icon: "🃏", desc: "לומדים מילים חדשות" },
+  { id: "translate", name: "מה התרגום?",  icon: "🔁", desc: "קוראים מילה ובוחרים תרגום בעברית" },
   { id: "listen", name: "שומעים ובוחרים", icon: "👂", desc: "שומעים מילה ובוחרים תמונה" },
   { id: "read",   name: "קוראים ובוחרים", icon: "👀", desc: "רואים תמונה ובוחרים מילה" },
+  { id: "speak",  name: "אומרים בקול",    icon: "🎤", desc: "אומרים את המילה והאתר מקשיב" },
   { id: "spell",  name: "מאייתים",        icon: "✏️", desc: "בונים את המילה מאותיות" },
 ];
 
@@ -40,6 +42,38 @@ function say(text) {
   speechSynthesis.speak(u);
 }
 
+const SCORED = ["translate", "listen", "read", "speak", "spell"];
+
+// צלילי הצלחה / טעות קצרים (בלי קבצים)
+let actx = null;
+function beep(ok) {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const notes = ok ? [523, 659, 784] : [300, 220];
+    notes.forEach((f, i) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = ok ? "triangle" : "sawtooth"; o.frequency.value = f;
+      const t0 = actx.currentTime + i * 0.1;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(ok ? 0.25 : 0.1, t0 + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
+      o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.2);
+    });
+  } catch {}
+}
+function confetti() {
+  const em = ["🎉", "⭐", "🌟", "🎈", "💖", "✨"];
+  for (let i = 0; i < 30; i++) {
+    const d = document.createElement("div");
+    d.className = "confetti"; d.textContent = em[i % em.length];
+    d.style.left = Math.random() * 100 + "vw";
+    d.style.animationDelay = Math.random() * 0.6 + "s";
+    d.style.fontSize = 1.2 + Math.random() * 1.6 + "rem";
+    document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
+  }
+}
+const PRAISE = ["כל הכבוד! 🎉", "מעולה! ⭐", "Great job! 👏", "Excellent! 🌟", "Super! 🚀"];
+const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
+
 function h(html) { app.innerHTML = html; }
 function topicById(id) { return TOPICS.find(t => t.id === id); }
 
@@ -50,6 +84,8 @@ document.getElementById("backBtn").onclick = () => {
   else { parts.pop(); if (parts.length === 1 && parts[0] === "topic") parts.pop(); location.hash = "#/" + parts.join("/"); }
 };
 window.addEventListener("hashchange", route);
+// כל אלמנט עם data-say מקריא את המילה בלחיצה
+app.addEventListener("click", e => { const el = e.target.closest("[data-say]"); if (el) say(el.dataset.say); });
 route();
 
 function route() {
@@ -60,6 +96,8 @@ function route() {
   if (page === "topic" && topicById(topicId)) {
     const t = topicById(topicId);
     if (act === "cards") return showCards(t);
+    if (act === "translate") return showQuiz(t, "translate");
+    if (act === "speak") return showSpeak(t);
     if (act === "listen") return showQuiz(t, "listen");
     if (act === "read") return showQuiz(t, "read");
     if (act === "spell") return showSpell(t);
@@ -71,7 +109,7 @@ function route() {
 // ---------- תפריט ראשי ----------
 function showMenu() {
   const p = loadProgress();
-  const total = TOPICS.length * 3 * 3;
+  const total = TOPICS.length * SCORED.length * 3;
   const got = Object.entries(p).filter(([k]) => !k.endsWith(":cards")).reduce((s, [, v]) => s + v, 0);
   h(`
     <div class="hero"><h1><span class="en">Hello!</span> 👋 ${KID.name}</h1><p>אספת ${got} מתוך ${total} כוכבים ⭐</p></div>
@@ -80,12 +118,12 @@ function showMenu() {
         <div class="big">🔤</div><div class="title">ABC</div><div class="sub">האותיות באנגלית</div>
       </a>
       ${TOPICS.map(t => {
-        const s = ["listen", "read", "spell"].reduce((a, x) => a + (p[t.id + ":" + x] || 0), 0);
+        const s = SCORED.reduce((a, x) => a + (p[t.id + ":" + x] || 0), 0);
         return `<a class="card" href="#/topic/${t.id}">
           <div class="big">${t.icon}</div>
           <div class="title">${t.name}</div>
           <div class="sub en">${t.en}</div>
-          <div class="stars">${s} / 9 ⭐</div>
+          <div class="stars">${s} / ${SCORED.length * 3} ⭐</div>
         </a>`;
       }).join("")}
     </div>`);
@@ -147,8 +185,8 @@ function showCards(t) {
     h(`
       <div class="panel flash">
         <div class="progress">${i + 1} / ${t.words.length}</div>
-        <div class="pic">${w.pic}</div>
-        <div class="word en">${w.en}</div>
+        <div class="pic say" data-say="${w.en}">${w.pic}</div>
+        <div class="word en say" data-say="${w.en}">${w.en}</div>
         <div class="heb">${w.he}</div>
         <button class="speak" id="spk">🔊</button>
         <div class="row">
@@ -178,6 +216,8 @@ function showQuiz(t, mode) {
     const prompt = mode === "listen"
       ? `<button class="speak" id="spk" style="width:110px;height:110px;font-size:3.5rem">🔊</button>
          <p>לחצי על הרמקול, ואז בחרי את התמונה הנכונה</p>`
+      : mode === "translate"
+      ? `<div class="flash"><div class="word en say" data-say="${w.en}">${w.en} 🔊</div></div><p>מה התרגום בעברית?</p>`
       : `<div class="flash"><div class="pic">${w.pic}</div></div><p>איך אומרים באנגלית?</p>`;
     h(`
       <div class="panel">
@@ -185,11 +225,12 @@ function showQuiz(t, mode) {
         ${prompt}
         <div class="choices ${mode === "read" ? "en" : ""}">
           ${opts.map((o, k) => `<button class="choice ${mode === "listen" ? "pic" : ""}" data-k="${k}">
-            ${mode === "listen" ? o.pic : o.en}</button>`).join("")}
+            ${mode === "listen" ? o.pic : mode === "translate" ? o.he : o.en}</button>`).join("")}
         </div>
         <div class="feedback" id="fb"></div>
       </div>`);
     if (mode === "listen") { say(w.en); document.getElementById("spk").onclick = () => say(w.en); }
+    if (mode === "translate") say(w.en);
 
     let locked = false, firstTry = true;
     app.querySelectorAll(".choice").forEach(b => b.onclick = () => {
@@ -198,14 +239,14 @@ function showQuiz(t, mode) {
       const fb = document.getElementById("fb");
       if (o === w) {
         locked = true;
-        b.classList.add("right");
-        fb.className = "feedback ok"; fb.textContent = ["כל הכבוד! 🎉", "מעולה! ⭐", "Great job! 👏", "Excellent! 🌟"][Math.floor(Math.random() * 4)];
+        b.classList.add("right"); beep(true);
+        fb.className = "feedback ok"; fb.textContent = praise() + (mode === "translate" ? `  ${w.en} = ${w.he}` : "");
         say(w.en);
         setTimeout(() => { q++; q < questions.length ? draw() : finish(); }, 1300);
       } else {
         if (firstTry) { mistakes++; firstTry = false; }
-        b.classList.add("wrong");
-        fb.className = "feedback bad"; fb.textContent = "נסי שוב 💪";
+        b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); beep(false);
+        fb.className = "feedback bad"; fb.textContent = "לא נכון, נסי שוב 💪";
         if (mode === "read") say(o.en);
       }
     });
@@ -293,5 +334,108 @@ function showDone(t, stars, detail) {
       </div>
     </div>`);
   say(stars === 3 ? "Amazing! Great job!" : "Good job!");
+  confetti();
   document.getElementById("again").onclick = () => route();
+}
+
+// ---------- אומרים בקול (זיהוי דיבור) ----------
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SOUNDS_LIKE = {
+  one: ["1", "won", "on"], two: ["2", "to", "too", "tu"], three: ["3", "tree", "free"], four: ["4", "for", "far"],
+  five: ["5"], six: ["6", "sex", "sick"], seven: ["7"], eight: ["8", "ate", "a"], nine: ["9", "nein"], ten: ["10", "tan"],
+  eye: ["i", "ai", "aye"], ear: ["here", "year"], hair: ["hare", "her"], mom: ["mum", "mam", "mama"], dad: ["dead", "daddy"],
+  red: ["read"], blue: ["blew"], egg: ["ag", "eg"], bread: ["bred"], cow: ["how"], bed: ["bad"], cat: ["cut", "kat"],
+};
+function lev(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++)
+    d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+  return d[a.length][b.length];
+}
+function matches(heard, target) {
+  const ok = [target, ...(SOUNDS_LIKE[target] || [])];
+  const words = heard.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  const whole = words.join(" ");
+  if (ok.some(x => whole === x || words.includes(x))) return true;
+  // סלחנות קטנה למילים ארוכות (ילדים לא תמיד מבטאים מושלם)
+  return target.length >= 5 && words.some(w => lev(w, target) <= 1);
+}
+
+function showSpeak(t) {
+  const questions = shuffle(t.words);
+  let q = 0, firstTryOk = 0;
+
+  if (!SR) {
+    h(`<div class="panel"><div style="font-size:4rem">🎤😕</div>
+      <h2>הדפדפן הזה לא יודע להקשיב</h2>
+      <p>זיהוי דיבור עובד ב-<b>Chrome</b> (מחשב / אנדרואיד) וב-<b>Safari</b> באייפד / אייפון.</p>
+      <a class="btn" href="#/topic/${t.id}">חזרה</a></div>`);
+    return;
+  }
+
+  const draw = () => {
+    const w = questions[q];
+    let tries = 0;
+    h(`
+      <div class="panel">
+        <div class="progress">מילה ${q + 1} / ${questions.length}</div>
+        <div class="flash">
+          <div class="pic say" data-say="${w.en}">${w.pic}</div>
+          <div class="word en say" data-say="${w.en}">${w.en} 🔊</div>
+          <div class="heb">${w.he}</div>
+        </div>
+        <p>לחצי על המיקרופון ותגידי את המילה באנגלית</p>
+        <button class="mic" id="mic">🎤</button>
+        <div class="heard en" id="heard"></div>
+        <div class="feedback" id="fb"></div>
+        <div class="row"><button class="btn secondary" id="skip">דלגי ⬅</button></div>
+      </div>`);
+    const mic = document.getElementById("mic"), fb = document.getElementById("fb"), heard = document.getElementById("heard");
+    let busy = false, done = false;
+    const next = () => { q++; q < questions.length ? draw() : finish(); };
+    document.getElementById("skip").onclick = () => { done = true; next(); };
+
+    mic.onclick = () => {
+      if (busy || done) return;
+      speechSynthesis.cancel();
+      const r = new SR();
+      r.lang = "en-US"; r.maxAlternatives = 5; r.interimResults = false; r.continuous = false;
+      busy = true; mic.classList.add("listening"); fb.textContent = ""; heard.textContent = "מקשיבה... 👂";
+      let got = false;
+      r.onresult = e => {
+        got = true;
+        const alts = Array.from(e.results[0]).map(a => a.transcript);
+        heard.textContent = "שמעתי: \"" + alts[0] + "\"";
+        tries++;
+        if (alts.some(a => matches(a, w.en))) {
+          done = true; if (tries === 1) firstTryOk++;
+          beep(true); fb.className = "feedback ok"; fb.textContent = praise() + " אמרת נכון!";
+          mic.classList.add("ok");
+          setTimeout(next, 1700);
+        } else {
+          beep(false); fb.className = "feedback bad";
+          fb.textContent = tries >= 3 ? "כמעט! תקשיבי עוד פעם ונמשיך 💪" : "כמעט! תקשיבי ונסי שוב 💪";
+          setTimeout(() => say(w.en), 500);
+          if (tries >= 3) { done = true; setTimeout(next, 2600); }
+        }
+      };
+      r.onerror = e => {
+        heard.textContent = "";
+        fb.className = "feedback bad";
+        fb.textContent = e.error === "not-allowed" || e.error === "service-not-allowed"
+          ? "צריך לאשר גישה למיקרופון 🎤" : e.error === "no-speech" ? "לא שמעתי, נסי שוב קצת יותר חזק 🙂" : "משהו השתבש, נסי שוב";
+      };
+      r.onend = () => { busy = false; mic.classList.remove("listening"); if (!got && heard.textContent.startsWith("מקשיבה")) heard.textContent = ""; };
+      r.start();
+    };
+  };
+
+  const finish = () => {
+    const ratio = firstTryOk / questions.length;
+    const stars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
+    saveStars(t.id + ":speak", stars);
+    showDone(t, stars, `אמרת נכון בפעם הראשונה ${firstTryOk} מתוך ${questions.length} מילים`);
+  };
+  draw();
 }
