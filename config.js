@@ -1,5 +1,6 @@
 // ===== הגדרות האתר =====
 // כדי לפתוח מקצוע חדש לילד: מוסיפים את המזהה שלו לרשימת subjects של הילד.
+// gender: "f" / "m" - כדי שהטקסט באתר יפנה לכל ילד בלשון הנכונה. grade - הכיתה.
 // מקצוע שמופיע ב-SUBJECTS אבל לא ברשימה של הילד - יוצג אצלו כ"נעול / בקרוב".
 
 const SUBJECTS = {
@@ -10,11 +11,14 @@ const SUBJECTS = {
 };
 
 const KIDS = [
-  { id: "yuval", name: "יובל", emoji: "🦁", color: "#4f8cff", subjects: [] },
-  { id: "matan", name: "מתן",  emoji: "🚀", color: "#22b07d", subjects: [] },
-  { id: "yael",  name: "יעל",  emoji: "🦋", color: "#ff6fa8", subjects: ["english"] },
+  { id: "yuval", name: "יובל", gender: "f", grade: "י'", emoji: "🦁", color: "#4f8cff", subjects: [] },
+  { id: "matan", name: "מתן",  gender: "m", grade: "ז'", emoji: "🚀", color: "#22b07d", subjects: [] },
+  { id: "yael",  name: "יעל",  gender: "f", grade: "ד'", emoji: "🦋", color: "#ff6fa8", subjects: ["english"] },
 ];
 
 function getKid(id) {
   return KIDS.find(k => k.id === id);
 }
+
+// פנייה בלשון נקבה / זכר לפי הילד: G(kid, "נסי", "נסה")
+function G(kid, f, m) { return kid && kid.gender === "m" ? m : f; }

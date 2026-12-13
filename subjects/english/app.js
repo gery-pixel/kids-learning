@@ -71,7 +71,7 @@ function confetti() {
     document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
   }
 }
-const PRAISE = ["כל הכבוד! 🎉", "מעולה! ⭐", "יופי! 👏", "מצוין! 🌟", "את אלופה! 🚀", "וואו, נכון! 💖"];
+const PRAISE = ["כל הכבוד! 🎉", "מעולה! ⭐", "יופי! 👏", "מצוין! 🌟", G(KID, "את אלופה! 🚀", "אתה אלוף! 🚀"), "וואו, נכון! 💖"];
 const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 
 function h(html) { app.innerHTML = html; }
@@ -86,7 +86,6 @@ document.getElementById("backBtn").onclick = () => {
 window.addEventListener("hashchange", route);
 // כל אלמנט עם data-say מקריא את המילה בלחיצה
 app.addEventListener("click", e => { const el = e.target.closest("[data-say]"); if (el) say(el.dataset.say); });
-route();
 
 function route() {
   speechSynthesis && speechSynthesis.cancel();
@@ -213,7 +212,7 @@ function showQuiz(t, mode) {
     const opts = shuffle([w, ...pickOthers(t.words, w, 3)]);
     const prompt = mode === "listen"
       ? `<button class="speak" id="spk" style="width:110px;height:110px;font-size:3.5rem">🔊</button>
-         <p>לחצי על הרמקול, ואז בחרי את התמונה הנכונה</p>`
+         <p>${G(KID, "לחצי על הרמקול, ואז בחרי", "לחץ על הרמקול, ואז בחר")} את התמונה הנכונה</p>`
       : mode === "translate"
       ? `<div class="flash"><div class="word en say" data-say="${w.en}">${w.en} 🔊</div></div><p>מה התרגום בעברית?</p>`
       : `<div class="flash"><div class="pic">${w.pic}</div></div><p>איך אומרים באנגלית?</p>`;
@@ -244,7 +243,7 @@ function showQuiz(t, mode) {
       } else {
         if (firstTry) { mistakes++; firstTry = false; }
         b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); beep(false);
-        fb.className = "feedback bad"; fb.textContent = "כמעט! נסי תשובה אחרת 💪";
+        fb.className = "feedback bad"; fb.textContent = G(KID, "כמעט! נסי תשובה אחרת 💪", "כמעט! נסה תשובה אחרת 💪");
         if (mode === "read") say(o.en);
       }
     });
@@ -289,7 +288,7 @@ function showSpell(t) {
       const x = tiles[b.dataset.k];
       if (x.c !== target[typed.length]) {
         mistakes++;
-        fb.className = "feedback bad"; fb.textContent = "אופס, נסי אות אחרת 🙂";
+        fb.className = "feedback bad"; fb.textContent = G(KID, "אופס, נסי אות אחרת 🙂", "אופס, נסה אות אחרת 🙂");
         b.animate([{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], 250);
         return;
       }
@@ -383,11 +382,11 @@ function showSpeak(t) {
           <div class="word en say" data-say="${w.en}">${w.en} 🔊</div>
           <div class="heb">${w.he}</div>
         </div>
-        <p>לחצי על המיקרופון ותגידי את המילה באנגלית</p>
+        <p>${G(KID, "לחצי על המיקרופון ותגידי", "לחץ על המיקרופון ותגיד")} את המילה באנגלית</p>
         <button class="mic" id="mic">🎤</button>
         <div class="heard en" id="heard"></div>
         <div class="feedback" id="fb"></div>
-        <div class="row"><button class="btn secondary" id="skip">דלגי ⬅</button></div>
+        <div class="row"><button class="btn secondary" id="skip">${G(KID, "דלגי", "דלג")} ⬅</button></div>
       </div>`);
     const mic = document.getElementById("mic"), fb = document.getElementById("fb"), heard = document.getElementById("heard");
     let busy = false, done = false;
@@ -399,7 +398,7 @@ function showSpeak(t) {
       speechSynthesis.cancel();
       const r = new SR();
       r.lang = "en-US"; r.maxAlternatives = 5; r.interimResults = false; r.continuous = false;
-      busy = true; mic.classList.add("listening"); fb.textContent = ""; heard.textContent = "מקשיבה... 👂";
+      busy = true; mic.classList.add("listening"); fb.textContent = ""; heard.textContent = "מקשיב... 👂";
       let got = false;
       r.onresult = e => {
         got = true;
@@ -413,7 +412,7 @@ function showSpeak(t) {
           setTimeout(next, 1700);
         } else {
           beep(false); fb.className = "feedback bad";
-          fb.textContent = tries >= 3 ? "כמעט! תקשיבי עוד פעם ונמשיך 💪" : "כמעט! תקשיבי ונסי שוב 💪";
+          fb.textContent = tries >= 3 ? G(KID, "כמעט! תקשיבי עוד פעם ונמשיך 💪", "כמעט! תקשיב עוד פעם ונמשיך 💪") : G(KID, "כמעט! תקשיבי ונסי שוב 💪", "כמעט! תקשיב ונסה שוב 💪");
           setTimeout(() => say(w.en), 500);
           if (tries >= 3) { done = true; setTimeout(next, 2600); }
         }
@@ -422,9 +421,9 @@ function showSpeak(t) {
         heard.textContent = "";
         fb.className = "feedback bad";
         fb.textContent = e.error === "not-allowed" || e.error === "service-not-allowed"
-          ? "צריך לאשר גישה למיקרופון 🎤" : e.error === "no-speech" ? "לא שמעתי, נסי שוב קצת יותר חזק 🙂" : "משהו השתבש, נסי שוב";
+          ? "צריך לאשר גישה למיקרופון 🎤" : e.error === "no-speech" ? G(KID, "לא שמעתי, נסי שוב קצת יותר חזק 🙂", "לא שמעתי, נסה שוב קצת יותר חזק 🙂") : G(KID, "משהו השתבש, נסי שוב", "משהו השתבש, נסה שוב");
       };
-      r.onend = () => { busy = false; mic.classList.remove("listening"); if (!got && heard.textContent.startsWith("מקשיבה")) heard.textContent = ""; };
+      r.onend = () => { busy = false; mic.classList.remove("listening"); if (!got && heard.textContent.startsWith("מקשיב")) heard.textContent = ""; };
       r.start();
     };
   };
@@ -437,3 +436,6 @@ function showSpeak(t) {
   };
   draw();
 }
+
+// הפעלה - בסוף הקובץ, אחרי שכל ההגדרות נטענו
+route();
