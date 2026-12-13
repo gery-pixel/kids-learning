@@ -157,3 +157,6 @@ header.top h1 { margin: 0; font-size: 2rem; }
 
 .pic svg, .choice svg { vertical-align: middle; }
 svg text { direction: ltr; unicode-bidi: bidi-override; }
+/* איורים (svg) גדולים יותר כדי שיהיה ברור מה רואים */
+.choice.pic svg { width: 1.9em; height: 1.9em; }
+.flash .pic svg { width: 1.6em; height: 1.6em; }
