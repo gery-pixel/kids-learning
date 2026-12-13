@@ -36,7 +36,7 @@ const PICTURES = [
   { pic: "🧒💻", ok: "The pupil has a new computer.", no: ["The pupil has a new book.", "The teacher has a bird."], he: "לתלמיד יש מחשב חדש." },
   { pic: "🎵🎶", ok: "We have music today.", no: ["We have math today.", "We have sports today."], he: "יש לנו מוזיקה היום." },
   { pic: "⚽🏃‍♀️", ok: "My favorite lesson is sports.", no: ["My favorite lesson is art.", "My favorite lesson is English."], he: "השיעור האהוב עליי הוא ספורט." },
-  { pic: "📞", ok: "This is my phone number.", no: ["This is my house.", "This is my school."], he: "זה מספר הטלפון שלי." },
+  { pic: TOPICS.flatMap(t => t.words).find(w => w.en === "phone number").pic, ok: "This is my phone number.", no: ["This is my house.", "This is my school."], he: "זה מספר הטלפון שלי." },
   { pic: "👦👧", ok: "This is my brother and my sister.", no: ["This is my teacher.", "This is my computer."], he: "זה אח שלי ואחות שלי." },
   { pic: "📕🧽✏️", ok: "I have a book, an eraser and a pencil.", no: ["I have a book, a chair and a computer.", "I have a bird and a house."], he: "יש לי ספר, מחק ועיפרון." },
   { pic: "🥪🍎", ok: "It is lunch time.", no: ["It is English time.", "It is homework time."], he: "זה זמן ארוחת צהריים." },
