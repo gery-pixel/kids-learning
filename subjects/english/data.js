@@ -38,7 +38,7 @@ const TOPICS = [
       { en: "art", he: "אמנות", pic: "🎨" },
       { en: "music", he: "מוזיקה", pic: "🎵" },
       { en: "sports", he: "ספורט", pic: "⚽" },
-      { en: "grade", he: "כיתה (שכבה)", pic: "🎓" },
+      { en: "grade", he: "כיתה (כמו כיתה ד')", pic: "🎓" },
       { en: "lunch", he: "ארוחת צהריים", pic: "🥪" },
       { en: "food", he: "אוכל", pic: "🍽️" },
       { en: "day", he: "יום", pic: "☀️" },
