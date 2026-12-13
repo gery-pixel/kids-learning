@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>לומדים בבית</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <h1>🎒 לומדים בבית</h1>
+      <p>מי לומד היום?</p>
+    </div>
+    <div class="grid" id="kids"></div>
+  </div>
+  <script src="config.js"></script>
+  <script>
+    const box = document.getElementById("kids");
+    KIDS.forEach(kid => {
+      const n = kid.subjects.length;
+      const a = document.createElement("a");
+      a.className = "card";
+      a.href = "kid.html?id=" + kid.id;
+      a.style.borderColor = kid.color;
+      a.innerHTML = `
+        <div class="big">${kid.emoji}</div>
+        <div class="title">${kid.name}</div>
+        <div class="sub">${n ? n + " מקצועות פתוחים" : "בקרוב..."}</div>`;
+      box.appendChild(a);
+    });
+  </script>
+</body>
+</html>

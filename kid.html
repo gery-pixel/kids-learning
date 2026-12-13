@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>המקצועות שלי</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <h1 id="title"></h1>
+      <a class="back" href="index.html">🏠 בית</a>
+    </header>
+    <div class="grid" id="subjects"></div>
+  </div>
+  <script src="config.js"></script>
+  <script>
+    const id = new URLSearchParams(location.search).get("id");
+    const kid = getKid(id);
+    if (!kid) location.href = "index.html";
+    document.title = "המקצועות של " + kid.name;
+    document.getElementById("title").textContent = `${kid.emoji} שלום ${kid.name}!`;
+    document.body.style.setProperty("--accent", kid.color);
+
+    const box = document.getElementById("subjects");
+    // קודם המקצועות הפתוחים, אחר כך הנעולים
+    const ids = Object.keys(SUBJECTS).sort((a, b) =>
+      kid.subjects.includes(b) - kid.subjects.includes(a));
+    ids.forEach(sid => {
+      const s = SUBJECTS[sid];
+      const open = kid.subjects.includes(sid) && s.ready;
+      const el = document.createElement(open ? "a" : "div");
+      el.className = "card" + (open ? "" : " locked");
+      if (open) el.href = s.path + "?kid=" + kid.id;
+      el.style.borderColor = open ? kid.color : "transparent";
+      el.innerHTML = `
+        ${open ? "" : '<span class="badge">🔒 בקרוב</span>'}
+        <div class="big">${s.icon}</div>
+        <div class="title">${s.name}</div>`;
+      box.appendChild(el);
+    });
+  </script>
+</body>
+</html>
