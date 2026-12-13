@@ -135,14 +135,13 @@ function showAlphabet() {
     <div class="hero"><h1 class="en">A B C</h1><p>לוחצים על אות כדי לשמוע אותה</p></div>
     <div class="row" style="margin-bottom:18px"><button class="btn" id="song">🎵 כל האותיות</button></div>
     <div class="letters en">
-      ${ALPHABET.map(([L, w, e], i) => `
+      ${ALPHABET.map((L, i) => `
         <button class="letter" data-i="${i}">
-          <div class="L">${L}${L.toLowerCase()}</div><div class="e">${e}</div><div class="w">${w}</div>
+          <div class="L">${L}${L.toLowerCase()}</div>
         </button>`).join("")}
     </div>`);
   app.querySelectorAll(".letter").forEach(b => b.onclick = () => {
-    const [L, w] = ALPHABET[b.dataset.i];
-    say(`${L}. ${L} is for ${w}`);
+    say(ALPHABET[b.dataset.i]);
   });
   document.getElementById("song").onclick = () => {
     const btns = app.querySelectorAll(".letter");
@@ -151,7 +150,7 @@ function showAlphabet() {
       btns.forEach(x => x.classList.remove("on"));
       if (i >= ALPHABET.length || !location.hash.startsWith("#/abc")) return;
       btns[i].classList.add("on");
-      const u = new SpeechSynthesisUtterance(ALPHABET[i][0]);
+      const u = new SpeechSynthesisUtterance(ALPHABET[i]);
       u.lang = "en-US"; u.rate = 0.9; if (voice) u.voice = voice;
       u.onend = () => { i++; setTimeout(next, 150); };
       speechSynthesis.speak(u);
@@ -341,10 +340,10 @@ function showDone(t, stars, detail) {
 // ---------- אומרים בקול (זיהוי דיבור) ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SOUNDS_LIKE = {
-  one: ["1", "won", "on"], two: ["2", "to", "too", "tu"], three: ["3", "tree", "free"], four: ["4", "for", "far"],
-  five: ["5"], six: ["6", "sex", "sick"], seven: ["7"], eight: ["8", "ate", "a"], nine: ["9", "nein"], ten: ["10", "tan"],
-  eye: ["i", "ai", "aye"], ear: ["here", "year"], hair: ["hare", "her"], mom: ["mum", "mam", "mama"], dad: ["dead", "daddy"],
-  red: ["read"], blue: ["blew"], egg: ["ag", "eg"], bread: ["bred"], cow: ["how"], bed: ["bad"], cat: ["cut", "kat"],
+  see: ["sea", "c", "si"], need: ["knead", "kneed"], write: ["right", "rite"], meet: ["meat"], week: ["weak"],
+  new: ["knew", "nu"], me: ["mi", "mee", "mi"], class: ["glass"], thanks: ["thank you", "thank", "thanx"], fly: ["flies"],
+  board: ["bored", "bord"], day: ["dei", "dey"], art: ["aren't", "arts"], math: ["maths", "mat"], talk: ["tok", "tuck"],
+  please: ["pleas"], town: ["tone", "towne"], pupil: ["pupils", "people"], favorite: ["favourite"], learn: ["lean"],
 };
 function lev(a, b) {
   const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
@@ -354,10 +353,11 @@ function lev(a, b) {
   return d[a.length][b.length];
 }
 function matches(heard, target) {
+  target = target.toLowerCase();
   const ok = [target, ...(SOUNDS_LIKE[target] || [])];
   const words = heard.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
   const whole = words.join(" ");
-  if (ok.some(x => whole === x || words.includes(x))) return true;
+  if (ok.some(x => (" " + whole + " ").includes(" " + x + " "))) return true;
   // סלחנות קטנה למילים ארוכות (ילדים לא תמיד מבטאים מושלם)
   return target.length >= 5 && words.some(w => lev(w, target) <= 1);
 }
