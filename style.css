@@ -199,3 +199,6 @@ svg text { direction: ltr; unicode-bidi: bidi-override; }
   .step .sright { flex-basis: 100%; min-width: 0; }
   .step .icon { font-size: 2rem; }
 }
+
+.parents { text-align: center; margin-top: 40px; }
+.parents button { background: none; border: 0; color: #b0b3c4; font-size: .9rem; cursor: pointer; font-family: inherit; text-decoration: underline; }

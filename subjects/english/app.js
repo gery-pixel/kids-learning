@@ -205,7 +205,20 @@ function showMenu() {
     <h3 class="section">תוספות</h3>
     <div class="steps">
       <a class="step todo" href="#/abc"><div class="num">🔤</div><div class="info"><div class="stitle">האותיות</div><div class="sdesc">שומעים את כל האותיות באנגלית</div></div></a>
-    </div>`);
+    </div>
+    <div class="parents"><button id="resetBtn">⚙️ להורים: איפוס ההתקדמות</button></div>`);
+  document.getElementById("resetBtn").onclick = resetProgress;
+}
+
+// איפוס כל ההתקדמות באנגלית של הילד/ה, במכשיר הזה (עם "שאלת הורים" כדי שלא יימחק בטעות)
+function resetProgress() {
+  const ans = prompt(`איפוס כל ההתקדמות של ${KID.name} באנגלית במכשיר הזה.\nכדי לאשר, כתבו כמה זה 7 × 8:`);
+  if (ans === null) return;
+  if (ans.trim() !== "56") { alert("התשובה לא נכונה, שום דבר לא נמחק."); return; }
+  localStorage.removeItem(STORE_KEY);
+  localStorage.removeItem("aboutme_" + KID.id);
+  alert("ההתקדמות אופסה ✔️ אפשר להתחיל מחדש משלב 1.");
+  route();
 }
 
 // ---------- אלפבית ----------
