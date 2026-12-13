@@ -49,12 +49,12 @@ let actx = null;
 function beep(ok) {
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-    const notes = ok ? [523, 659, 784] : [300, 220];
+    const notes = ok ? [523, 659, 784] : [392, 330];
     notes.forEach((f, i) => {
       const o = actx.createOscillator(), g = actx.createGain();
-      o.type = ok ? "triangle" : "sawtooth"; o.frequency.value = f;
+      o.type = "triangle"; o.frequency.value = f;
       const t0 = actx.currentTime + i * 0.1;
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(ok ? 0.25 : 0.1, t0 + 0.02);
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(ok ? 0.25 : 0.08, t0 + 0.02);
       g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.18);
       o.connect(g).connect(actx.destination); o.start(t0); o.stop(t0 + 0.2);
     });
@@ -71,7 +71,7 @@ function confetti() {
     document.body.appendChild(d); setTimeout(() => d.remove(), 3000);
   }
 }
-const PRAISE = ["כל הכבוד! 🎉", "מעולה! ⭐", "Great job! 👏", "Excellent! 🌟", "Super! 🚀"];
+const PRAISE = ["כל הכבוד! 🎉", "מעולה! ⭐", "יופי! 👏", "מצוין! 🌟", "את אלופה! 🚀", "וואו, נכון! 💖"];
 const praise = () => PRAISE[Math.floor(Math.random() * PRAISE.length)];
 
 function h(html) { app.innerHTML = html; }
@@ -112,17 +112,16 @@ function showMenu() {
   const total = TOPICS.length * SCORED.length * 3;
   const got = Object.entries(p).filter(([k]) => !k.endsWith(":cards")).reduce((s, [, v]) => s + v, 0);
   h(`
-    <div class="hero"><h1><span class="en">Hello!</span> 👋 ${KID.name}</h1><p>אספת ${got} מתוך ${total} כוכבים ⭐</p></div>
+    <div class="hero"><h1>שלום ${KID.name}! 👋</h1><p>אספת ${got} מתוך ${total} כוכבים ⭐</p></div>
     <div class="grid">
       <a class="card" href="#/abc">
-        <div class="big">🔤</div><div class="title">ABC</div><div class="sub">האותיות באנגלית</div>
+        <div class="big">🔤</div><div class="title">האותיות</div><div class="sub">כל האותיות באנגלית</div>
       </a>
       ${TOPICS.map(t => {
         const s = SCORED.reduce((a, x) => a + (p[t.id + ":" + x] || 0), 0);
         return `<a class="card" href="#/topic/${t.id}">
           <div class="big">${t.icon}</div>
           <div class="title">${t.name}</div>
-          <div class="sub en">${t.en}</div>
           <div class="stars">${s} / ${SCORED.length * 3} ⭐</div>
         </a>`;
       }).join("")}
@@ -132,7 +131,7 @@ function showMenu() {
 // ---------- אלפבית ----------
 function showAlphabet() {
   h(`
-    <div class="hero"><h1 class="en">A B C</h1><p>לוחצים על אות כדי לשמוע אותה</p></div>
+    <div class="hero"><h1>🔤 האותיות</h1><p>לוחצים על אות כדי לשמוע אותה</p></div>
     <div class="row" style="margin-bottom:18px"><button class="btn" id="song">🎵 כל האותיות</button></div>
     <div class="letters en">
       ${ALPHABET.map((L, i) => `
@@ -163,7 +162,7 @@ function showAlphabet() {
 function showTopic(t) {
   const p = loadProgress();
   h(`
-    <div class="hero"><h1>${t.icon} ${t.name}</h1><p class="en">${t.en}</p></div>
+    <div class="hero"><h1>${t.icon} ${t.name}</h1><p>${t.words.length} מילים</p></div>
     <div class="grid">
       ${ACTIVITIES.map(a => `
         <a class="card" href="#/topic/${t.id}/${a.id}">
@@ -245,7 +244,7 @@ function showQuiz(t, mode) {
       } else {
         if (firstTry) { mistakes++; firstTry = false; }
         b.classList.remove("wrong"); void b.offsetWidth; b.classList.add("wrong"); beep(false);
-        fb.className = "feedback bad"; fb.textContent = "לא נכון, נסי שוב 💪";
+        fb.className = "feedback bad"; fb.textContent = "כמעט! נסי תשובה אחרת 💪";
         if (mode === "read") say(o.en);
       }
     });
@@ -290,7 +289,7 @@ function showSpell(t) {
       const x = tiles[b.dataset.k];
       if (x.c !== target[typed.length]) {
         mistakes++;
-        fb.className = "feedback bad"; fb.textContent = "לא האות הזאת, נסי שוב 💪";
+        fb.className = "feedback bad"; fb.textContent = "אופס, נסי אות אחרת 🙂";
         b.animate([{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], 250);
         return;
       }
@@ -314,7 +313,7 @@ function showSpell(t) {
   const finish = () => {
     const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
     saveStars(t.id + ":spell", stars);
-    showDone(t, stars, mistakes === 0 ? "בלי אף טעות!" : `${mistakes} טעויות קטנות`);
+    showDone(t, stars, mistakes === 0 ? "בלי אף טעות! 🤩" : `אייתת ${questions.length} מילים באנגלית! 💪`);
   };
   draw();
 }
@@ -332,7 +331,6 @@ function showDone(t, stars, detail) {
         <a class="btn secondary" href="#/topic/${t.id}">חזרה לנושא</a>
       </div>
     </div>`);
-  say(stars === 3 ? "Amazing! Great job!" : "Good job!");
   confetti();
   document.getElementById("again").onclick = () => route();
 }
