@@ -137,3 +137,20 @@ header.top h1 { margin: 0; font-size: 2rem; }
   animation: fall 2.4s ease-in forwards;
 }
 @keyframes fall { to { transform: translateY(110vh) rotate(540deg); opacity: .6; } }
+
+/* הכנה למבחן */
+.exam-card { border-color: #ffd166; background: #fffbea; }
+.sentence { font-size: 1.9rem; font-weight: 700; margin: 12px 0; line-height: 1.5; }
+.blank { color: var(--accent); }
+.choices.list { grid-template-columns: 1fr; }
+.choices.list .choice { font-size: 1.35rem; padding: 14px; }
+.note { font-size: 1.25rem; margin-top: 8px; line-height: 1.7; }
+.reading { background: #fffbea; border-radius: 18px; padding: 16px; margin: 10px 0 16px; }
+.reading .text { font-size: 1.45rem; line-height: 1.9; text-align: left; }
+.reading .he-text { margin-top: 10px; color: var(--muted); font-size: 1.1rem; text-align: right; }
+.form { display: grid; gap: 12px; max-width: 520px; margin: 16px auto; text-align: right; }
+.form label { display: grid; gap: 4px; font-weight: 700; font-size: 1.15rem; }
+.form small { color: var(--muted); font-weight: 400; }
+.form input, .form select { font-size: 1.3rem; padding: 10px 12px; border-radius: 12px; border: 2px solid #dde; font-family: inherit; }
+.idcard { background: linear-gradient(135deg, #fff0f6, #eef4ff); border-radius: 20px; padding: 20px; margin-top: 16px;
+  font-size: 1.5rem; font-weight: 700; line-height: 1.9; text-align: left; border: 3px dashed var(--accent); }

@@ -13,7 +13,7 @@ const ACTIVITIES = [
   { id: "listen", name: "שומעים ובוחרים", icon: "👂", desc: "שומעים מילה ובוחרים תמונה" },
   { id: "read",   name: "קוראים ובוחרים", icon: "👀", desc: "רואים תמונה ובוחרים מילה" },
   { id: "speak",  name: "אומרים בקול",    icon: "🎤", desc: "אומרים את המילה והאתר מקשיב" },
-  { id: "spell",  name: "מאייתים",        icon: "✏️", desc: "בונים את המילה מאותיות" },
+  { id: "spell",  name: "בונוס: מאייתים", icon: "✏️", desc: "בונים מילה מאותיות (לא חובה למבחן)" },
 ];
 
 // ---------- עזרים ----------
@@ -42,7 +42,7 @@ function say(text) {
   speechSynthesis.speak(u);
 }
 
-const SCORED = ["translate", "listen", "read", "speak", "spell"];
+const SCORED = ["translate", "listen", "read", "speak"]; // איות = בונוס, לא חובה למבחן
 
 // צלילי הצלחה / טעות קצרים (בלי קבצים)
 let actx = null;
@@ -92,6 +92,7 @@ function route() {
   const [page, topicId, act] = location.hash.replace(/^#\/?/, "").split("/");
   window.scrollTo(0, 0);
   if (page === "abc") return showAlphabet();
+  if (page === "exam") return showExam(topicId);
   if (page === "topic" && topicById(topicId)) {
     const t = topicById(topicId);
     if (act === "cards") return showCards(t);
@@ -113,6 +114,9 @@ function showMenu() {
   h(`
     <div class="hero"><h1>שלום ${KID.name}! 👋</h1><p>אספת ${got} מתוך ${total} כוכבים ⭐</p></div>
     <div class="grid">
+      <a class="card exam-card" href="#/exam">
+        <div class="big">📝</div><div class="title">הכנה למבחן</div><div class="sub">יחידה 1 - כל סוגי השאלות</div>
+      </a>
       <a class="card" href="#/abc">
         <div class="big">🔤</div><div class="title">האותיות</div><div class="sub">כל האותיות באנגלית</div>
       </a>
@@ -318,7 +322,8 @@ function showSpell(t) {
 }
 
 // ---------- מסך סיום ----------
-function showDone(t, stars, detail) {
+function showDone(t, stars, detail, backLabel) {
+  const back = typeof t === "string" ? t : "#/topic/" + t.id;
   h(`
     <div class="panel">
       <div style="font-size:5rem">🏆</div>
@@ -327,7 +332,7 @@ function showDone(t, stars, detail) {
       <p>${detail}</p>
       <div class="row">
         <button class="btn" id="again">🔁 עוד פעם</button>
-        <a class="btn secondary" href="#/topic/${t.id}">חזרה לנושא</a>
+        <a class="btn secondary" href="${back}">${backLabel || "חזרה לנושא"}</a>
       </div>
     </div>`);
   confetti();

@@ -11,9 +11,9 @@ const SUBJECTS = {
 };
 
 const KIDS = [
-  { id: "yuval", name: "יובל", gender: "f", grade: "י'", emoji: "🦁", color: "#4f8cff", subjects: [] },
-  { id: "matan", name: "מתן",  gender: "m", grade: "ז'", emoji: "🚀", color: "#22b07d", subjects: [] },
-  { id: "yael",  name: "יעל",  gender: "f", grade: "ד'", emoji: "🦋", color: "#ff6fa8", subjects: ["english"] },
+  { id: "yuval", name: "יובל", en: "Yuval", gender: "f", grade: "י'", emoji: "🦁", color: "#4f8cff", subjects: [] },
+  { id: "matan", name: "מתן",  en: "Matan", gender: "m", grade: "ז'", emoji: "🚀", color: "#22b07d", subjects: [] },
+  { id: "yael",  name: "יעל",  en: "Yael", gender: "f", grade: "ד'", emoji: "🦋", color: "#ff6fa8", subjects: ["english"] },
 ];
 
 function getKid(id) {
