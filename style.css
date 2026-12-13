@@ -156,3 +156,4 @@ header.top h1 { margin: 0; font-size: 2rem; }
   font-size: 1.5rem; font-weight: 700; line-height: 1.9; text-align: left; border: 3px dashed var(--accent); }
 
 .pic svg, .choice svg { vertical-align: middle; }
+svg text { direction: ltr; unicode-bidi: bidi-override; }
