@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>המקצועות שלי</title>
-  <link rel="stylesheet" href="style.css?v=202612131646">
+  <link rel="stylesheet" href="style.css?v=202612131751">
 </head>
 <body>
   <div class="wrap">
@@ -14,7 +14,7 @@
     </header>
     <div class="grid" id="subjects"></div>
   </div>
-  <script src="config.js?v=202612131646"></script>
+  <script src="config.js?v=202612131751"></script>
   <script>
     const id = new URLSearchParams(location.search).get("id");
     const kid = getKid(id);
@@ -29,10 +29,10 @@
       kid.subjects.includes(b) - kid.subjects.includes(a));
     ids.forEach(sid => {
       const s = SUBJECTS[sid];
-      const open = kid.subjects.includes(sid) && s.ready;
+      const open = kid.subjects.includes(sid) && s.ready && !!subjectPath(s, kid);
       const el = document.createElement(open ? "a" : "div");
       el.className = "card" + (open ? "" : " locked");
-      if (open) el.href = s.path + "?kid=" + kid.id;
+      if (open) el.href = subjectPath(s, kid) + "?kid=" + kid.id;
       el.style.borderColor = open ? kid.color : "transparent";
       el.innerHTML = `
         ${open ? "" : '<span class="badge">🔒 בקרוב</span>'}

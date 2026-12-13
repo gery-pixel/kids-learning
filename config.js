@@ -4,7 +4,9 @@
 // מקצוע שמופיע ב-SUBJECTS אבל לא ברשימה של הילד - יוצג אצלו כ"נעול / בקרוב".
 
 const SUBJECTS = {
-  english: { name: "אנגלית",   icon: "🔤", path: "subjects/english/index.html", ready: true },
+  english: { name: "אנגלית",   icon: "🔤", ready: true,
+             // לכל ילד תוכנית משלו
+             paths: { yael: "subjects/english/index.html", matan: "subjects/english-ms/index.html" } },
   math:    { name: "חשבון",    icon: "➕", path: "", ready: false },
   hebrew:  { name: "עברית",    icon: "📖", path: "", ready: false },
   science: { name: "מדעים",    icon: "🔬", path: "", ready: false },
@@ -12,7 +14,7 @@ const SUBJECTS = {
 
 const KIDS = [
   { id: "yuval", name: "יובל", en: "Yuval", gender: "f", grade: "י'", emoji: "🦁", color: "#4f8cff", subjects: [] },
-  { id: "matan", name: "מתן",  en: "Matan", gender: "m", grade: "ז'", emoji: "🚀", color: "#22b07d", subjects: [] },
+  { id: "matan", name: "מתן",  en: "Matan", gender: "m", grade: "ז'", emoji: "🚀", color: "#22b07d", subjects: ["english"] },
   { id: "yael",  name: "יעל",  en: "Yael", gender: "f", grade: "ד'", emoji: "🦋", color: "#ff6fa8", subjects: ["english"] },
 ];
 
@@ -22,3 +24,6 @@ function getKid(id) {
 
 // פנייה בלשון נקבה / זכר לפי הילד: G(kid, "נסי", "נסה")
 function G(kid, f, m) { return kid && kid.gender === "m" ? m : f; }
+
+// הכתובת של מקצוע עבור ילד מסוים
+function subjectPath(s, kid) { return (s.paths && s.paths[kid.id]) || s.path; }
