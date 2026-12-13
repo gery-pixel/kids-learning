@@ -154,3 +154,5 @@ header.top h1 { margin: 0; font-size: 2rem; }
 .form input, .form select { font-size: 1.3rem; padding: 10px 12px; border-radius: 12px; border: 2px solid #dde; font-family: inherit; }
 .idcard { background: linear-gradient(135deg, #fff0f6, #eef4ff); border-radius: 20px; padding: 20px; margin-top: 16px;
   font-size: 1.5rem; font-weight: 700; line-height: 1.9; text-align: left; border: 3px dashed var(--accent); }
+
+.pic svg, .choice svg { vertical-align: middle; }
