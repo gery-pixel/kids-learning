@@ -3,12 +3,12 @@
 // הבנת הנקרא, השלמת משפטים ממאגר מילים, משפטי היכרות, פרטים על עצמי.
 
 const EXAM_ACTS = [
-  { id: "odd",     name: "מילה יוצאת דופן",   icon: "🔍", desc: "מוצאים את המילה שלא שייכת לקבוצה" },
   { id: "picture", name: "משפט ותמונה",        icon: "🖼️", desc: "בוחרים את המשפט שמתאים לתמונה" },
+  { id: "odd",     name: "מילה יוצאת דופן",   icon: "🔍", desc: "מוצאים את המילה שלא שייכת לקבוצה" },
   { id: "fill",    name: "משלימים משפטים",     icon: "🧩", desc: "בוחרים מילה מהמאגר להשלמת המשפט" },
   { id: "reading", name: "קוראים ועונים",      icon: "📖", desc: "קוראים טקסט קצר ועונים על שאלות" },
-  { id: "intro",   name: "משפטי היכרות",       icon: "👋", desc: "?What's your name ועוד" },
   { id: "aboutme", name: "הכרטיס שלי",         icon: "🪪", desc: "...My name is... I live in" },
+  { id: "intro",   name: "משפטי היכרות",       icon: "👋", desc: "?What's your name ועוד" },
 ];
 
 // 3. מילה יוצאת דופן
@@ -142,19 +142,20 @@ function showExam(act) {
   if (act === "aboutme") return showAboutMe();
 
   const p = loadProgress();
+  const rows = withStates(EXAM_ACTS.map((a, i) => ({
+    num: i + 1, href: `#/exam/${a.id}`, icon: a.icon, title: a.name, desc: a.desc, done: examDone(p, a.id),
+    extra: a.id === "reading"
+      ? `<div class="done-badge">📖 ${READINGS.filter((r, k) => isDone(p, "exam:reading-" + k)).length} מתוך ${READINGS.length} טקסטים</div>`
+      : doneBadge(p, "exam:" + a.id, a.id === "aboutme" ? "aboutme" : ""),
+  })));
   h(`
-    <div class="hero"><h1>📝 הכנה למבחן - יחידה 1</h1>
+    <div class="hero"><div class="stage">שלב ${EXAM_STEP()} מתוך ${EXAM_STEP()}</div><h1>📝 הכנה למבחן - יחידה 1</h1>
       <p>כל סוגי השאלות שיהיו במבחן. לא צריך לדעת לכתוב את המילים - רק להבין אותן 😊</p></div>
-    <div class="grid">
-      ${EXAM_ACTS.map(a => `
-        <a class="card" href="#/exam/${a.id}">
-          <div class="big">${a.icon}</div>
-          <div class="title">${a.name}</div>
-          <div class="sub">${a.desc}</div>
-          ${a.id === "aboutme" ? (p["exam:aboutme"] ? '<div class="stars">✅</div>' : "")
-            : `<div class="stars">${starsText(p["exam:" + a.id] || 0)}</div>`}
-        </a>`).join("")}
-    </div>`);
+    <div class="steps">${rows.map(stepRow).join("")}</div>`);
+}
+
+function examDone(p, id) {
+  return id === "reading" ? READINGS.every((r, i) => isDone(p, "exam:reading-" + i)) : isDone(p, "exam:" + id);
 }
 
 // מנוע שאלות אמריקאיות כללי - עם מעבר קדימה ואחורה בין השאלות
@@ -207,6 +208,7 @@ function runMC(cfg) {
     const ratio = 1 - mistakes / items.length;
     const stars = ratio >= 0.9 ? 3 : ratio >= 0.6 ? 2 : 1;
     saveStars(cfg.saveKey || "exam:" + cfg.key, stars);
+    saveResult(cfg.saveKey || "exam:" + cfg.key, items.length - mistakes, items.length);
     showDone(cfg.back || "#/exam", stars, `צדקת בפעם הראשונה ב-${items.length - mistakes} מתוך ${items.length}`, cfg.backLabel || "חזרה להכנה למבחן");
   };
   draw();
@@ -220,16 +222,13 @@ function clickableText(text) {
 
 function showReadingMenu() {
   const p = loadProgress();
+  const rows = withStates(READINGS.map((r, i) => ({
+    num: i + 1, href: `#/exam/reading-${i}`, icon: ["👧", "👦"][i] || "📄", title: `טקסט ${i + 1}: <span class="en">${r.title}</span>`,
+    desc: `${r.qs.length} שאלות`, done: isDone(p, "exam:reading-" + i), extra: doneBadge(p, "exam:reading-" + i),
+  })));
   h(`
-    <div class="hero"><h1>📖 קוראים ועונים</h1><p>בוחרים טקסט</p></div>
-    <div class="grid">
-      ${READINGS.map((r, i) => `
-        <a class="card" href="#/exam/reading-${i}">
-          <div class="big">${["👧", "👦"][i] || "📄"}</div>
-          <div class="title en">${r.title}</div>
-          <div class="stars">${starsText(p["exam:reading-" + i] || 0)}</div>
-        </a>`).join("")}
-    </div>`);
+    <div class="hero"><h1>📖 קוראים ועונים</h1><p>${G(KID, "קוראים", "קוראים")} את הטקסט ואז עונים על השאלות</p></div>
+    <div class="steps">${rows.map(stepRow).join("")}</div>`);
 }
 
 function runReading(i) {
@@ -312,6 +311,6 @@ function showAboutMe() {
       <div class="row"><button class="btn secondary" id="readCard">🔊 תקריא לי</button></div>
       <p>לוחצים על משפט כדי לשמוע אותו, ומתרגלים להגיד אותו בקול 🎤</p>`;
     document.getElementById("readCard").onclick = () => say(lines.join(" "));
-    saveStars("exam:aboutme", 1); beep(true); confetti();
+    saveStars("exam:aboutme", 1); saveResult("exam:aboutme", 1, 1); beep(true); confetti();
   };
 }

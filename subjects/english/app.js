@@ -8,13 +8,14 @@ const app = document.getElementById("app");
 const STORE_KEY = "progress_" + KID.id + "_english";
 
 const ACTIVITIES = [
-  { id: "cards",  name: "כרטיסיות",       icon: "🃏", desc: "לומדים מילים חדשות" },
-  { id: "translate", name: "מה התרגום?",  icon: "🔁", desc: "קוראים מילה ובוחרים תרגום בעברית" },
+  { id: "cards",  name: "כרטיסיות",       icon: "🃏", desc: "מכירים את המילים החדשות" },
   { id: "listen", name: "שומעים ובוחרים", icon: "👂", desc: "שומעים מילה ובוחרים תמונה" },
   { id: "read",   name: "קוראים ובוחרים", icon: "👀", desc: "רואים תמונה ובוחרים מילה" },
+  { id: "translate", name: "מה התרגום?",  icon: "🔁", desc: "קוראים מילה ובוחרים תרגום בעברית" },
   { id: "speak",  name: "אומרים בקול",    icon: "🎤", desc: "אומרים את המילה והאתר מקשיב" },
-  { id: "spell",  name: "בונוס: מאייתים", icon: "✏️", desc: "בונים מילה מאותיות (לא חובה למבחן)" },
+  { id: "spell",  name: "מאייתים",        icon: "✏️", desc: "בונים מילה מאותיות (לא חובה למבחן)", bonus: true },
 ];
+const MAIN_ACTS = ACTIVITIES.filter(a => !a.bonus);
 
 // ---------- עזרים ----------
 function loadProgress() {
@@ -23,6 +24,31 @@ function loadProgress() {
 function saveStars(key, stars) {
   const p = loadProgress();
   if (!p[key] || p[key] < stars) { p[key] = stars; localStorage.setItem(STORE_KEY, JSON.stringify(p)); }
+}
+// שמירת תוצאה של משימה: התוצאה הכי טובה, מתוך כמה, וכמה פעמים תרגלה
+function saveResult(key, correct, total) {
+  const p = loadProgress();
+  const r = p["r:" + key] || { best: 0, total, times: 0 };
+  r.best = Math.max(r.best, correct); r.total = total; r.times++; r.last = correct;
+  p["r:" + key] = r;
+  localStorage.setItem(STORE_KEY, JSON.stringify(p));
+}
+function isDone(p, key) { return !!(p["r:" + key] || p[key]); }
+// תגית עדינה: מה עשתה ואיך הצליחה
+function doneBadge(p, key, kind) {
+  if (!isDone(p, key)) return "";
+  const r = p["r:" + key];
+  let txt = "✅ " + G(KID, "עשית", "עשית") + "!";
+  if (kind === "cards") txt = "✅ " + G(KID, "עברת", "עברת") + " על כל המילים";
+  else if (kind === "aboutme") txt = "✅ הכרטיס שלך מוכן";
+  else if (r) txt = `✅ ${G(KID, "הצלחת", "הצלחת")} ב-${r.best} מתוך ${r.total}`;
+  const times = r && r.times > 1 ? `<div class="times">${G(KID, "תרגלת", "תרגלת")} ${r.times} פעמים 💪</div>` : "";
+  return `<div class="done-badge">${txt}</div>${times}`;
+}
+function progressBar(done, total, label) {
+  const pct = Math.round(done / total * 100);
+  return `<div class="pbar"><div style="width:${pct}%"></div></div>
+    <div class="ptext">${done ? `✅ ${done} מתוך ${total} ${label}` : `${total} ${label} מחכות לך`}</div>`;
 }
 function starsText(n, max = 3) { return "⭐".repeat(n) + "☆".repeat(max - n); }
 function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -117,27 +143,68 @@ function route() {
 }
 
 // ---------- תפריט ראשי ----------
+// ---------- המסלול: שלבים מסודרים ----------
+// שלבים 1-6 = נושאי המילים, שלב 7 = הכנה למבחן
+const EXAM_STEP = () => TOPICS.length + 1;
+function topicProgress(p, t) { return MAIN_ACTS.filter(a => isDone(p, t.id + ":" + a.id)).length; }
+function examProgress(p) { return EXAM_ACTS.filter(a => examDone(p, a.id)).length; }
+
+// לאן ממשיכים עכשיו: השלב הראשון שעוד לא הושלם, והמשימה הראשונה בו
+function nextTarget(p) {
+  for (let i = 0; i < TOPICS.length; i++) {
+    const t = TOPICS[i];
+    const a = MAIN_ACTS.find(x => !isDone(p, t.id + ":" + x.id));
+    if (a) return { href: `#/topic/${t.id}/${a.id}`, label: `שלב ${i + 1}: ${t.name} · ${a.name}`, started: i > 0 || a !== MAIN_ACTS[0] };
+  }
+  const e = EXAM_ACTS.find(x => !examDone(p, x.id));
+  if (e) return { href: `#/exam/${e.id}`, label: `שלב ${EXAM_STEP()}: הכנה למבחן · ${e.name}`, started: true };
+  return null;
+}
+
+// שורת שלב ברשימה
+function stepRow({ num, href, icon, title, desc, state, extra }) {
+  return `<a class="step ${state}" href="${href}">
+    <div class="num">${state === "done" ? "✓" : num}</div>
+    <div class="icon">${icon}</div>
+    <div class="info">
+      <div class="stitle">${title}</div>
+      ${desc ? `<div class="sdesc">${desc}</div>` : ""}
+    </div>
+    <div class="sright">${state === "current" ? '<div class="now">👉 עכשיו</div>' : ""}${extra || ""}</div>
+  </a>`;
+}
+// מצב של כל שורה: done / current (הראשון שלא נעשה) / todo
+function withStates(rows) {
+  let found = false;
+  return rows.map(r => {
+    const state = r.done ? "done" : found ? "todo" : (found = true, "current");
+    return { ...r, state };
+  });
+}
+
 function showMenu() {
   const p = loadProgress();
   const total = TOPICS.length * SCORED.length * 3;
-  const got = Object.entries(p).filter(([k]) => !k.endsWith(":cards")).reduce((s, [, v]) => s + v, 0);
+  const got = Object.entries(p).filter(([k, v]) => typeof v === "number" && k.includes(":") && !k.startsWith("exam:") && !k.endsWith(":cards") && !k.endsWith(":spell")).reduce((s, [, v]) => s + v, 0);
+  const nx = nextTarget(p);
+  const rows = withStates([
+    ...TOPICS.map((t, i) => {
+      const d = topicProgress(p, t);
+      return { num: i + 1, href: `#/topic/${t.id}`, icon: t.icon, title: `שלב ${i + 1}: ${t.name}`,
+        desc: `${t.words.length} מילים`, done: d === MAIN_ACTS.length, extra: progressBar(d, MAIN_ACTS.length, "משימות") };
+    }),
+    { num: EXAM_STEP(), href: "#/exam", icon: "📝", title: `שלב ${EXAM_STEP()}: הכנה למבחן`, desc: "כל סוגי השאלות של יחידה 1",
+      done: examProgress(p) === EXAM_ACTS.length, extra: progressBar(examProgress(p), EXAM_ACTS.length, "משימות") },
+  ]);
   h(`
-    <div class="hero"><h1>שלום ${KID.name}! 👋</h1><p>אספת ${got} מתוך ${total} כוכבים ⭐</p></div>
-    <div class="grid">
-      <a class="card exam-card" href="#/exam">
-        <div class="big">📝</div><div class="title">הכנה למבחן</div><div class="sub">יחידה 1 - כל סוגי השאלות</div>
-      </a>
-      <a class="card" href="#/abc">
-        <div class="big">🔤</div><div class="title">האותיות</div><div class="sub">כל האותיות באנגלית</div>
-      </a>
-      ${TOPICS.map(t => {
-        const s = SCORED.reduce((a, x) => a + (p[t.id + ":" + x] || 0), 0);
-        return `<a class="card" href="#/topic/${t.id}">
-          <div class="big">${t.icon}</div>
-          <div class="title">${t.name}</div>
-          <div class="stars">${s} / ${SCORED.length * 3} ⭐</div>
-        </a>`;
-      }).join("")}
+    <div class="hero"><h1>שלום ${KID.name}! 👋</h1><p>אספת ${got} כוכבים ⭐</p></div>
+    ${nx ? `<a class="btn continue" href="${nx.href}">${nx.started ? "⬅ ממשיכים מאיפה שעצרנו" : "🚀 מתחילים!"}<small>${nx.label}</small></a>`
+         : `<div class="panel" style="margin-bottom:18px"><h2>🏆 ${G(KID, "סיימת", "סיימת")} את כל השלבים!</h2><p>אפשר לחזור לכל שלב ולתרגל שוב</p></div>`}
+    <h3 class="section">המסלול שלי</h3>
+    <div class="steps">${rows.map(stepRow).join("")}</div>
+    <h3 class="section">תוספות</h3>
+    <div class="steps">
+      <a class="step todo" href="#/abc"><div class="num">🔤</div><div class="info"><div class="stitle">האותיות</div><div class="sdesc">שומעים את כל האותיות באנגלית</div></div></a>
     </div>`);
 }
 
@@ -174,18 +241,23 @@ function showAlphabet() {
 // ---------- מסך נושא ----------
 function showTopic(t) {
   const p = loadProgress();
+  const ti = TOPICS.indexOf(t);
+  const rows = withStates(MAIN_ACTS.map((x, i) => ({
+    num: i + 1, href: `#/topic/${t.id}/${x.id}`, icon: x.icon, title: x.name, desc: x.desc,
+    done: isDone(p, t.id + ":" + x.id),
+    extra: doneBadge(p, t.id + ":" + x.id, x.id === "cards" ? "cards" : ""),
+  })));
+  const complete = rows.every(r => r.done);
+  const next = ti < TOPICS.length - 1 ? { href: `#/topic/${TOPICS[ti + 1].id}`, label: `שלב ${ti + 2}: ${TOPICS[ti + 1].name}` }
+                                       : { href: "#/exam", label: `שלב ${EXAM_STEP()}: הכנה למבחן` };
+  const bonus = ACTIVITIES.filter(x => x.bonus);
   h(`
-    <div class="hero"><h1>${t.icon} ${t.name}</h1><p>${t.words.length} מילים</p></div>
-    <div class="grid">
-      ${ACTIVITIES.map(a => `
-        <a class="card" href="#/topic/${t.id}/${a.id}">
-          <div class="big">${a.icon}</div>
-          <div class="title">${a.name}</div>
-          <div class="sub">${a.desc}</div>
-          ${a.id === "cards" ? (p[t.id + ":cards"] ? '<div class="stars">✅ עברת</div>' : "")
-                             : `<div class="stars">${starsText(p[t.id + ":" + a.id] || 0)}</div>`}
-        </a>`).join("")}
-    </div>`);
+    <div class="hero"><div class="stage">שלב ${ti + 1} מתוך ${EXAM_STEP()}</div><h1>${t.icon} ${t.name}</h1><p>${t.words.length} מילים · ${MAIN_ACTS.length} משימות, ${G(KID, "עושים", "עושים")} לפי הסדר</p></div>
+    ${complete ? `<a class="btn continue" href="${next.href}">🎉 ${G(KID, "סיימת", "סיימת")} את השלב! ממשיכים ⬅<small>${next.label}</small></a>` : ""}
+    <div class="steps">${rows.map(stepRow).join("")}</div>
+    ${bonus.length ? `<h3 class="section">⭐ בונוס</h3><div class="steps">${bonus.map(x => stepRow({
+      num: "⭐", href: `#/topic/${t.id}/${x.id}`, icon: x.icon, title: x.name, desc: x.desc,
+      state: isDone(p, t.id + ":" + x.id) ? "done" : "todo", extra: doneBadge(p, t.id + ":" + x.id) })).join("")}</div>` : ""}`);
 }
 
 // ---------- כרטיסיות ----------
@@ -210,7 +282,7 @@ function showCards(t) {
     document.getElementById("prev").onclick = () => { if (i > 0) { i--; draw(); } };
     document.getElementById("next").onclick = () => {
       if (i < t.words.length - 1) { i++; draw(); }
-      else { saveStars(t.id + ":cards", 1); location.hash = "#/topic/" + t.id; }
+      else { saveStars(t.id + ":cards", 1); saveResult(t.id + ":cards", t.words.length, t.words.length); location.hash = "#/topic/" + t.id; }
     };
   };
   draw();
@@ -268,7 +340,7 @@ function showSpell(t) {
       if (s.done) return;
       const x = s.tiles[b.dataset.k];
       if (x.c !== target[typed.length]) {
-        mistakes++;
+        mistakes++; s.miss = (s.miss || 0) + 1;
         fb.className = "feedback bad"; fb.textContent = G(KID, "אופס, נסי אות אחרת 🙂", "אופס, נסה אות אחרת 🙂");
         b.animate([{ transform: "translateX(-5px)" }, { transform: "translateX(5px)" }, { transform: "none" }], 250);
         return;
@@ -295,22 +367,49 @@ function showSpell(t) {
   const finish = () => {
     const stars = mistakes <= 1 ? 3 : mistakes <= 4 ? 2 : 1;
     saveStars(t.id + ":spell", stars);
+    saveResult(t.id + ":spell", st.filter(s => !s.miss).length, questions.length);
     showDone(t, stars, mistakes === 0 ? "בלי אף טעות! 🤩" : `אייתת ${questions.length} מילים באנגלית! 💪`);
   };
   draw();
 }
 
 // ---------- מסך סיום ----------
+// מה השלב הבא אחרי המשימה הנוכחית
+function nextFromHash() {
+  const [page, x, y] = location.hash.replace(/^#\/?/, "").split("/");
+  if (page === "topic") {
+    const t = topicById(x), i = MAIN_ACTS.findIndex(a => a.id === y);
+    if (i >= 0 && i < MAIN_ACTS.length - 1) return { href: `#/topic/${t.id}/${MAIN_ACTS[i + 1].id}`, label: `משימה ${i + 2}: ${MAIN_ACTS[i + 1].name}` };
+    const ti = TOPICS.indexOf(t);
+    if (ti < TOPICS.length - 1) return { href: `#/topic/${TOPICS[ti + 1].id}`, label: `שלב ${ti + 2}: ${TOPICS[ti + 1].name}` };
+    return { href: "#/exam", label: `שלב ${EXAM_STEP()}: הכנה למבחן` };
+  }
+  if (page === "exam") {
+    let id = x;
+    if (x && x.startsWith("reading-")) {
+      const r = +x.split("-")[1];
+      if (r < READINGS.length - 1) return { href: `#/exam/reading-${r + 1}`, label: `טקסט ${r + 2}: ${READINGS[r + 1].title}` };
+      id = "reading";
+    }
+    const i = EXAM_ACTS.findIndex(a => a.id === id);
+    if (i >= 0 && i < EXAM_ACTS.length - 1) return { href: `#/exam/${EXAM_ACTS[i + 1].id}`, label: `משימה ${i + 2}: ${EXAM_ACTS[i + 1].name}` };
+    return { href: "#/", label: "חזרה למסלול" };
+  }
+  return null;
+}
+
 function showDone(t, stars, detail, backLabel) {
   const back = typeof t === "string" ? t : "#/topic/" + t.id;
+  const nx = nextFromHash();
   h(`
     <div class="panel">
       <div style="font-size:5rem">🏆</div>
       <h2 style="font-size:2rem;margin:8px 0">כל הכבוד ${KID.name}!</h2>
       <div style="font-size:3rem">${starsText(stars)}</div>
       <p>${detail}</p>
+      ${nx ? `<a class="btn continue" href="${nx.href}">לשלב הבא ⬅<small>${nx.label}</small></a>` : ""}
       <div class="row">
-        <button class="btn" id="again">🔁 עוד פעם</button>
+        <button class="btn secondary" id="again">🔁 עוד פעם</button>
         <a class="btn secondary" href="${back}">${backLabel || "חזרה לנושא"}</a>
       </div>
     </div>`);
@@ -422,6 +521,7 @@ function showSpeak(t) {
     const ratio = firstTryOk / questions.length;
     const stars = ratio >= 0.8 ? 3 : ratio >= 0.5 ? 2 : 1;
     saveStars(t.id + ":speak", stars);
+    saveResult(t.id + ":speak", firstTryOk, questions.length);
     showDone(t, stars, `אמרת נכון בפעם הראשונה ${firstTryOk} מתוך ${questions.length} מילים`);
   };
   draw();
