@@ -431,6 +431,27 @@ function showDone(t, stars, detail, backLabel) {
 }
 
 // ---------- אומרים בקול (זיהוי דיבור) ----------
+// הסבר להורים איך לאשר מיקרופון - לפי סוג המכשיר
+function micHelp(err) {
+  const ua = navigator.userAgent;
+  const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua);
+  const ios = /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(ua);
+  let steps;
+  if (inApp) steps = `<li>האתר נפתח בתוך אפליקציה (כמו וואטסאפ), ושם אין גישה למיקרופון.</li>
+      <li>לוחצים על ⋮ או על סמל השיתוף ובוחרים <b>"פתיחה בדפדפן"</b> (${ios ? "Safari" : "Chrome"}).</li>`;
+  else if (ios) steps = `<li>פותחים את <b>הגדרות</b> ← <b>Safari</b> ← <b>מיקרופון</b>, ובוחרים <b>"שאל"</b> או <b>"אפשר"</b>.</li>
+      <li>בהגדרות ← <b>Siri</b> (או "Siri וחיפוש"): מוודאים ש<b>הכתבה (Dictation)</b> מופעלת. בלעדיה זיהוי הדיבור לא עובד באייפון ובאייפד.</li>
+      <li>חוזרים לאתר, מרעננים את הדף ולוחצים שוב על המיקרופון. כשנשאלים – לוחצים <b>"אפשר"</b>.</li>`;
+  else if (android) steps = `<li>ב-Chrome לוחצים על הסמל שמשמאל לכתובת האתר (🔒 או ⚙️) ← <b>הרשאות</b> ← <b>מיקרופון</b> ← <b>אפשר</b>.</li>
+      <li>אם זה לא עוזר: <b>הגדרות הטלפון</b> ← <b>אפליקציות</b> ← <b>Chrome</b> ← <b>הרשאות</b> ← <b>מיקרופון</b> ← <b>אפשר</b>.</li>
+      <li>מרעננים את הדף ולוחצים שוב על המיקרופון.</li>`;
+  else steps = `<li>לוחצים על הסמל שמשמאל לכתובת האתר (🔒 או ⚙️) ← <b>מיקרופון</b> ← <b>אפשר</b>.</li>
+      <li>מרעננים את הדף (F5) ולוחצים שוב על המיקרופון. כשהדפדפן שואל – לוחצים <b>"אפשר"</b>.</li>
+      <li>במחשב צריך גם מיקרופון מחובר (באוזניות או מובנה).</li>`;
+  return `<div class="michelp"><b>🎤 הדפדפן חסם את המיקרופון. ככה מאשרים (בעזרת הורה):</b><ol>${steps}</ol>
+    <div class="muted">בינתיים אפשר ללחוץ "הבא" ולהמשיך – המשימה הזאת לא חובה כדי להתקדם.</div></div>`;
+}
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SOUNDS_LIKE = {
   see: ["sea", "c", "si"], need: ["knead", "kneed"], write: ["right", "rite"], meet: ["meat"], week: ["weak"],
@@ -483,6 +504,7 @@ function showSpeak(t) {
         <p>${G(KID, "לחצי על המיקרופון ותגידי", "לחץ על המיקרופון ותגיד")} את המילה באנגלית</p>
         <button class="mic ${s.ok ? "ok" : ""}" id="mic">🎤</button>
         <div class="heard en" id="heard"></div>
+        <div id="micHelp"></div>
         <div class="feedback ${s.ok ? "ok" : ""}" id="fb">${s.ok ? "✅ אמרת נכון!" : ""}</div>
         ${navRow(q, true, q === questions.length - 1, s.ok || s.tries ? "" : G(KID, "דלגי ⬅", "דלג ⬅"))}
       </div>`);
@@ -521,8 +543,12 @@ function showSpeak(t) {
       r.onerror = e => {
         heard.textContent = "";
         fb.className = "feedback bad";
-        fb.textContent = e.error === "not-allowed" || e.error === "service-not-allowed"
-          ? "צריך לאשר גישה למיקרופון 🎤" : e.error === "no-speech" ? G(KID, "לא שמעתי, נסי שוב קצת יותר חזק 🙂", "לא שמעתי, נסה שוב קצת יותר חזק 🙂") : G(KID, "משהו השתבש, נסי שוב", "משהו השתבש, נסה שוב");
+        if (e.error === "not-allowed" || e.error === "service-not-allowed") {
+          fb.textContent = "";
+          document.getElementById("micHelp").innerHTML = micHelp(e.error);
+          return;
+        }
+        fb.textContent = e.error === "no-speech" ? G(KID, "לא שמעתי, נסי שוב קצת יותר חזק 🙂", "לא שמעתי, נסה שוב קצת יותר חזק 🙂") : G(KID, "משהו השתבש, נסי שוב", "משהו השתבש, נסה שוב");
       };
       r.onend = () => { busy = false; mic.classList.remove("listening"); if (!got && heard.textContent.startsWith("מקשיב")) heard.textContent = ""; };
       r.start();

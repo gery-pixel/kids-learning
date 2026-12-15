@@ -202,3 +202,7 @@ svg text { direction: ltr; unicode-bidi: bidi-override; }
 
 .parents { text-align: center; margin-top: 40px; }
 .parents button { background: none; border: 0; color: #b0b3c4; font-size: .9rem; cursor: pointer; font-family: inherit; text-decoration: underline; }
+
+.michelp { text-align: right; background: #fff8e6; border: 2px solid #ffd166; border-radius: 16px; padding: 14px 18px; margin-top: 14px; font-size: 1.05rem; line-height: 1.7; }
+.michelp ol { margin: 8px 0; padding-right: 22px; }
+.michelp .muted { color: var(--muted); font-size: .95rem; }
