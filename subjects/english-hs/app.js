@@ -297,7 +297,10 @@ function showUnseen(id) {
     </div>`);
 
   // פירוש מילה בלחיצה
-  app.querySelectorAll(".gw").forEach(el => el.onclick = () => el.classList.toggle("open"));
+  app.querySelectorAll(".gw").forEach(el => el.onclick = () => {
+    app.querySelectorAll(".gw.open").forEach(x => x !== el && x.classList.remove("open"));
+    if (el.classList.toggle("open")) say(el.textContent, 0.85);   // מקריא את המילה באנגלית לצד התרגום
+  });
   // הקראה
   let reading = false;
   const ra = document.getElementById("readAloud");

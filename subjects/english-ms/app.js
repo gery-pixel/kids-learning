@@ -41,7 +41,7 @@ app.addEventListener("click", e => {
   // מילה מסומנת בקטע: לחיצה פותחת/סוגרת את הפירוש בעברית
   const w = e.target.closest(".vw, .gw");
   app.querySelectorAll(".vw.open, .gw.open").forEach(x => x !== w && x.classList.remove("open"));
-  if (w) w.classList.toggle("open");
+  if (w && w.classList.toggle("open") && !w.dataset.say) say(w.textContent);   // מקריא את המילה באנגלית לצד התרגום
 });
 
 // ---------- מבנה התוכנית ----------
