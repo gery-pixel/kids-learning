@@ -1,0 +1,50 @@
+/* ===== אנגלית לתיכון – אנסינים וגרף התקדמות ===== */
+.stiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 14px; }
+.stile { background: #fff; border-radius: 18px; padding: 14px 10px; text-align: center; box-shadow: 0 3px 12px rgba(0,0,0,.06); }
+.stile .tv { font-size: 2.1rem; font-weight: 800; color: var(--text); direction: ltr; }
+.stile .tv small { font-size: 1rem; color: var(--muted); font-weight: 700; }
+.stile .tl { color: var(--muted); font-size: .92rem; margin-top: 2px; }
+.chartpanel, .skillpanel { text-align: right; padding: 16px 18px; margin-bottom: 14px; }
+.chead { margin-bottom: 8px; font-size: 1.1rem; }
+.chartwrap { position: relative; padding-top: 46px; }
+.chart { width: 100%; height: auto; display: block; direction: ltr; }
+.chart .grid { stroke: #e9ecf2; stroke-width: 1; }
+.chart .grid.base { stroke: #c9cfdb; }
+.chart .ax { fill: #8a91a3; font-size: 12px; font-family: inherit; }
+.chart .val { fill: var(--text); font-size: 13px; font-weight: 800; font-family: inherit; }
+.chart .bar { fill: var(--accent); }
+.chart .slot { fill: none; stroke: #dfe3ec; stroke-width: 1.5; stroke-dasharray: 4 4; }
+.chart .hit { fill: transparent; cursor: pointer; }
+.chart .hit:hover { fill: rgba(79,140,255,.06); }
+.tip { display: none; position: absolute; background: #1f2433; color: #fff; border-radius: 10px; padding: 6px 10px; font-size: .9rem; white-space: nowrap; pointer-events: none; z-index: 2; }
+.growth { margin-top: 8px; font-weight: 700; color: #1e5bb8; background: #eef4ff; border-radius: 12px; padding: 10px 14px; }
+.skills { display: flex; flex-direction: column; gap: 8px; }
+.skrow { display: grid; grid-template-columns: 200px 1fr 50px; align-items: center; gap: 10px; }
+.skbar { height: 10px; background: #eef0f6; border-radius: 999px; overflow: hidden; }
+.skbar > div { height: 100%; background: var(--accent); border-radius: 999px; }
+.skrow b { direction: ltr; text-align: left; }
+.sknote { margin-top: 12px; line-height: 1.7; }
+.tipsbtn { display: block; text-align: center; margin: 6px 0 4px; }
+.tipslist { line-height: 1.9; font-size: 1.08rem; margin: 0; padding-inline-start: 22px; }
+
+/* שאלות */
+.opts.one { grid-template-columns: 1fr; }
+.copyin { width: 100%; font-size: 1.15rem; padding: 10px 12px; border-radius: 12px; border: 2px solid #dfe3ec; font-family: inherit; box-sizing: border-box; }
+.copyin.right { border-color: #22b07d; background: #e3f8ef; }
+.copyin.wrong { border-color: #f0b429; background: #fff8e6; }
+textarea.openin { box-sizing: border-box; }
+.qfb .half { color: #8a6d00; font-weight: 700; }
+.selfq { margin-top: 8px; color: #444; }
+.selfbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.selfbtns .opt { flex: 1 1 140px; text-align: center; }
+.ratehint { text-align: center; font-weight: 700; color: #8a6d00; background: #fff8db; border-radius: 12px; padding: 12px; margin-bottom: 16px; }
+.result .score { color: var(--accent); }
+.result .up { margin-top: 8px; font-weight: 700; color: #1e8449; }
+.gw { border-bottom: 2px dotted #9aa6c4; cursor: pointer; position: relative; }
+.gw.open::after { content: attr(data-he); position: absolute; left: 0; top: 100%; background: #1f2433; color: #fff; font-size: .9rem;
+  padding: 3px 8px; border-radius: 8px; white-space: nowrap; direction: rtl; z-index: 3; }
+@media (max-width: 600px) {
+  .stiles { grid-template-columns: 1fr 1fr; }
+  .skrow { grid-template-columns: 1fr 44px; }
+  .skrow span { grid-column: 1 / -1; }
+}
