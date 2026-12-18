@@ -36,7 +36,13 @@ function say(text, rate = 0.85) {
   u.lang = "en-US"; u.rate = rate; if (voice) u.voice = voice;
   speechSynthesis.speak(u);
 }
-app.addEventListener("click", e => { const el = e.target.closest("[data-say]"); if (el) say(el.dataset.say); });
+app.addEventListener("click", e => {
+  const el = e.target.closest("[data-say]"); if (el) say(el.dataset.say);
+  // מילה מסומנת בקטע: לחיצה פותחת/סוגרת את הפירוש בעברית
+  const w = e.target.closest(".vw, .gw");
+  app.querySelectorAll(".vw.open, .gw.open").forEach(x => x !== w && x.classList.remove("open"));
+  if (w) w.classList.toggle("open");
+});
 
 // ---------- מבנה התוכנית ----------
 const dayOf = n => DAYS.find(d => d.day === +n);
@@ -366,13 +372,20 @@ function showReview(w) {
 }
 
 // ---------- הבנת הנקרא ----------
-function highlightWords(text, words) {
-  // מעבר אחד על הטקסט: כל מילה מאוצר המילים (גם עם סיומות s / ed / ing) מודגשת
-  const map = {}; words.forEach(w => map[w.en.toLowerCase()] = w);
-  const alt = words.map(w => w.en).sort((a, b) => b.length - a.length).join("|");
+function highlightWords(text, words, gloss = {}, skip = []) {
+  // מעבר אחד על הטקסט: מילים מאוצר המילים (גם עם סיומות) ומילים מהמילון הקטן של הקטע.
+  // לחיצה על מילה מראה את הפירוש בעברית (ומילת אוצר מילים גם מושמעת).
+  // מילה שיש עליה שאלת "the word ... means" לא מסומנת – כדי לא לגלות את התשובה.
+  const ok = w => !skip.some(s => s.startsWith(w.toLowerCase()) || w.toLowerCase().startsWith(s));
+  const map = {};
+  Object.entries(gloss).filter(([k]) => ok(k)).forEach(([k, he]) => map[k.toLowerCase()] = { he });
+  words.filter(w => ok(w.en)).forEach(w => map[w.en.toLowerCase()] = { he: w.he, say: w.en });
+  const keys = Object.keys(map);
+  if (!keys.length) return esc(text);
+  const alt = keys.sort((a, b) => b.length - a.length).map(k => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|");
   return esc(text).replace(new RegExp(`\\b(${alt})(s|es|d|ed|ing)?\\b`, "gi"), (m, base) => {
     const w = map[base.toLowerCase()];
-    return `<span class="vw" data-say="${w.en}" title="${esc(w.he)}">${m}</span>`;
+    return w.say ? `<span class="vw" data-say="${w.say}" data-he="${esc(w.he)}">${m}</span>` : `<span class="gw" data-he="${esc(w.he)}">${m}</span>`;
   });
 }
 function showText(id) {
@@ -380,17 +393,18 @@ function showText(id) {
   if (d) lastDay = lastDay || d.day;
   const idx = d.texts.indexOf(id);
   const fullText = T.paras.join("\n");
+  const skipWords = T.qs.map(q => (q.q.match(/the word \"([^\"]+)\"/i) || [])[1]).filter(Boolean).map(w => w.toLowerCase());
   showSheet({
     key: `text-${id}`,
     head: `<div class="hero"><div class="stage">יום ${d.day} · הבנת הנקרא${d.texts.length > 1 ? ` – קטע ${idx + 1} מתוך ${d.texts.length}` : ""}</div>
       <h1>📖 <span class="en">${T.title}</span></h1></div>`,
     instr: `<b>מה עושים?</b> 1. ${G(KID, "קראי", "קרא")} את הקטע עד הסוף. 2. ${G(KID, "עני", "ענה")} על 5 השאלות ועל השאלה הפתוחה. 3. ${G(KID, "לחצי", "לחץ")} על "בדיקת התשובות".
-      <br><small>מילים מאוצר המילים מודגשות בקטע – לחיצה עליהן משמיעה אותן.</small>`,
+      <br><small>מילים קשות מסומנות בקטע – לחיצה על מילה מראה את הפירוש שלה בעברית. מילים מאוצר המילים (בצהוב) גם מושמעות.</small>`,
     before: sheet => `<div class="readwrap">
       <div class="textbox">
         <div class="ttype en">${T.type}</div>
         <h2 class="en">${T.title}</h2>
-        ${T.paras.map((pp, i) => `<p class="en"><span class="pnum">${i + 1}</span>${highlightWords(pp, DAYS.filter(x => x.day <= d.day).flatMap(x => x.words))}</p>`).join("")}
+        ${T.paras.map((pp, i) => `<p class="en"><span class="pnum">${i + 1}</span>${highlightWords(pp, DAYS.filter(x => x.day <= d.day).flatMap(x => x.words), GLOSS[id] || {}, skipWords)}</p>`).join("")}
         <button class="btn secondary" id="readAloud">🔊 הקראת הקטע</button>
       </div>
       <div class="qside">${sheet}</div>
