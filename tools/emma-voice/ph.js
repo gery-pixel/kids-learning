@@ -1,0 +1,11 @@
+const fs=require("fs"),vm=require("vm");
+const src=fs.readFileSync("../../subjects/english-hs/talk.js","utf8");
+const ctx={window:{addEventListener(){}},console};vm.createContext(ctx);
+vm.runInContext(src+";this.out={TALK_TOPICS,TALK_NICE,TALK_MORE,TALK_END};",ctx);
+const {TALK_TOPICS,TALK_NICE,TALK_MORE,TALK_END}=ctx.out;
+const clean=t=>t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu,"").replace(/\s+/g," ").trim();
+const S=new Set();
+TALK_TOPICS.forEach(T=>T.qs.forEach(q=>{S.add(q.q);q.r&&S.add(q.r);(q.react||[]).forEach(x=>S.add(x[1]));S.add(`For example: "${q.s}"`);}));
+[...TALK_NICE,...TALK_MORE,...TALK_END,"Wow, great answer! You explained it really well.","Good reason!","No problem! Let's try another one."].forEach(x=>S.add(x));
+fs.writeFileSync("phrases.json",JSON.stringify([...S].map(clean)));
+console.log(S.size);

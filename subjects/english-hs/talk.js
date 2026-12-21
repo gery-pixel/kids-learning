@@ -103,26 +103,66 @@ const TALK_GOOD = [[/\bbecause\b/, "because – הסברת למה 👏"], [/\bi 
   [/\b(but|also|and then)\b/, "but / also – חיברת משפטים"], [/\b(went|visited|watched|played|was|were|saw|ate|did)\b/, "דיברת בזמן עבר"]];
 
 // ---------- דיבור והקשבה ----------
-function talkSpeak(text, onStart, onEnd) {
+// הקול של Emma: הקלטות מראש בקול אנושי (talkvoice.js). משפט שאין לו הקלטה – בקול של המכשיר.
+const talkClean = t => t.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF\uFE0F]/gu, "").replace(/\s+/g, " ").trim();
+const TALK_KEYS = typeof TALK_AUDIO === "object" ? Object.keys(TALK_AUDIO).sort((a, b) => b.length - a.length) : [];
+function talkClips(text) {           // מפרק הודעה (תגובה + שאלה) לקטעים מוקלטים
+  let s = talkClean(text); const out = [];
+  while (s) {
+    const k = TALK_KEYS.find(k => s.startsWith(k));
+    if (!k) return null;
+    out.push(`voice/emma/${TALK_AUDIO[k]}.mp3`); s = s.slice(k.length).trim();
+  }
+  return out;
+}
+const talkAudio = typeof Audio === "function" ? new Audio() : null;
+let talkAudioOk = false, talkPlayId = 0;
+// אייפון מאפשר להשמיע רק אחרי נגיעה – "פותחים" את הנגן בנגיעה הראשונה
+["touchend", "click"].forEach(ev => document.addEventListener(ev, () => {
+  if (talkAudioOk || !talkAudio) return; talkAudioOk = true;
+  talkAudio.src = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=";
+  talkAudio.play().catch(() => {});
+}, { capture: true }));
+function talkSpeakTTS(text, onEnd) {
   if (!("speechSynthesis" in window)) { onEnd && onEnd(); return; }
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, ""));
-  // קצב ומנגינה קרובים לדיבור טבעי (קצב איטי מדי נשמע רובוטי)
+  const u = new SpeechSynthesisUtterance(talkClean(text));
   u.lang = "en-US"; u.rate = talkSlow ? 0.75 : (voice && isNaturalVoice(voice) ? 1 : 0.95); u.pitch = 1.05; if (voice) u.voice = voice;
-  u.onstart = () => onStart && onStart(); u.onend = u.onerror = () => onEnd && onEnd();
+  u.onend = u.onerror = () => onEnd && onEnd();
   speechSynthesis.speak(u);
 }
+function talkSpeak(text, onStart, onEnd) {
+  const id = ++talkPlayId;
+  if ("speechSynthesis" in window) speechSynthesis.cancel();
+  if (talkAudio) talkAudio.pause();
+  const clips = talkAudio && talkClips(text);
+  const done = () => { if (id === talkPlayId) onEnd && onEnd(); };
+  if (!clips || !clips.length) { onStart && onStart(); talkSpeakTTS(text, done); return; }
+  onStart && onStart();
+  let i = 0;
+  const next = () => {
+    if (id !== talkPlayId) return;
+    if (i >= clips.length) return done();
+    talkAudio.src = clips[i++];
+    talkAudio.playbackRate = talkSlow ? 0.8 : 1;
+    talkAudio.onended = next;
+    talkAudio.onerror = () => { if (id === talkPlayId) talkSpeakTTS(text, done); };
+    talkAudio.play().catch(() => { if (id === talkPlayId) { talkAudio.onerror = null; talkSpeakTTS(text, done); } });
+  };
+  next();
+}
+function talkHush() { talkPlayId++; if (talkAudio) talkAudio.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); }
 let talkSlow = false, talkLive = null;
 function talkStop() {
   if (!talkLive) return;
   const L = talkLive; talkLive = null; L.user = true; L.done = true;
   try { L.rec && L.rec.stop(); } catch {}
 }
-window.addEventListener("hashchange", () => { talkStop(); if ("speechSynthesis" in window) speechSynthesis.cancel(); });
+window.addEventListener("hashchange", () => { talkStop(); talkHush(); });
 
 // ---------- הקול של Emma ----------
 // הקול מגיע מהמכשיר. אם יש רק קול בסיסי (רובוטי) – מראים איך להתקין קול טבעי.
 function talkVoiceTip() {
+  if (TALK_KEYS.length) return `<div class="muted center">🔈 הקול של ${TALK_NAME} מוקלט מראש בקול אנושי – לא צריך להתקין כלום ✨</div>`;
   const v = voice || pickUSFemaleVoice();
   if (v && isNaturalVoice(v)) return `<div class="muted center">🔈 הקול של ${TALK_NAME}: <span class="en">${esc(v.name)}</span> ✨</div>`;
   const ua = navigator.userAgent;
@@ -222,7 +262,7 @@ function showTalk(tid) {
       setTimeout(() => L.finish(), 900);
       return;
     }
-    if ("speechSynthesis" in window) speechSynthesis.cancel();
+    talkHush();
     const L = talkLive = { text: "", user: false, done: false };
     L.finish = () => {
       if (L.finished) return; L.finished = true; L.done = true;
