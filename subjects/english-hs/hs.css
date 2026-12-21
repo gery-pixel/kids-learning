@@ -85,3 +85,9 @@ textarea.openin { box-sizing: border-box; }
 .wok { background: #e3f8ef; color: #1e8449; border-radius: 4px; padding: 0 3px; }
 .wmiss { background: #fff1c9; color: #8a6d00; border-radius: 4px; padding: 0 3px; }
 .result.big { margin-top: 20px; padding: 26px; }
+.brqhead { background: #fff4e0; border-radius: 10px; padding: 6px 12px; margin-bottom: 8px; color: #8a5a00; }
+.bigq { font-size: 1.6rem; font-weight: 800; text-align: center; margin-bottom: 4px; }
+.center { text-align: center; }
+.pctag { direction: ltr; display: inline-block; background: #eef4ff; color: #1e5bb8; border-radius: 999px; padding: 0 10px; margin-right: 6px; }
+.brq .model { text-align: left; }
+#micMsg { margin-top: 6px; min-height: 1.2em; }

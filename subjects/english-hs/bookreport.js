@@ -3,20 +3,20 @@
 const BR = {
   title: "Pollyanna",
   sections: [
-    { id: "plot", en: "Plot", he: "העלילה", lines: [
+    { id: "plot", en: "Plot", he: "העלילה", q: "What is the story about?", qhe: "מה מסופר בסיפור?", lines: [
       { en: "Pollyanna is an 11-year-old girl whose parents died.", he: "פוליאנה היא ילדה בת 11 שההורים שלה מתו.", key: "parents" },
       { en: "She goes to live with her Aunt Polly, who is very strict and not friendly at first.", he: "היא עוברת לגור אצל הדודה שלה, פולי, שהיא מאוד קפדנית ולא ידידותית בהתחלה.", key: "strict" },
       { en: "Pollyanna plays a special game called \"the glad game\" — she always tries to find something good in every bad situation.", he: "פוליאנה משחקת משחק מיוחד שנקרא \"משחק השמחה\" – היא תמיד מנסה למצוא משהו טוב בכל מצב רע.", key: "situation" },
       { en: "Because she is so positive, she slowly makes her aunt and the people in the town happier.", he: "בגלל שהיא כל כך חיובית, היא לאט לאט משמחת את הדודה שלה ואת האנשים בעיירה.", key: "positive" },
     ] },
-    { id: "chars", en: "Main Characters", he: "הדמויות הראשיות", lines: [
+    { id: "chars", en: "Main Characters", he: "הדמויות הראשיות", q: "Tell me about the characters.", qhe: "ספרי על הדמויות.", lines: [
       { en: "Pollyanna: A happy, kind, and positive 11-year-old girl.", he: "פוליאנה: ילדה בת 11 שמחה, טובת לב וחיובית.", key: "kind", name: "Pollyanna", desc: "A happy, kind, and positive 11-year-old girl." },
       { en: "Aunt Polly: Pollyanna's strict aunt who learns to love her.", he: "הדודה פולי: הדודה הקפדנית של פוליאנה, שלומדת לאהוב אותה.", key: "love", name: "Aunt Polly", desc: "Pollyanna's strict aunt who learns to love her." },
       { en: "Nancy: The nice young worker in the house and Pollyanna's good friend.", he: "ננסי: העובדת הצעירה והנחמדה בבית, והחברה הטובה של פוליאנה.", key: "worker", name: "Nancy", desc: "The nice young worker in the house and Pollyanna's good friend." },
       { en: "Jimmy Bean: A poor boy without parents whom Pollyanna tries to help.", he: "ג'ימי בין: ילד עני בלי הורים, שפוליאנה מנסה לעזור לו.", key: "poor", name: "Jimmy Bean", desc: "A poor boy without parents whom Pollyanna tries to help." },
       { en: "Dr. Chilton: The town doctor who knows Aunt Polly from the past.", he: "ד\"ר צ'ילטון: הרופא של העיירה, שמכיר את הדודה פולי מהעבר.", key: "past", name: "Dr. Chilton", desc: "The town doctor who knows Aunt Polly from the past." },
     ] },
-    { id: "end", en: "Ending", he: "הסוף", lines: [
+    { id: "end", en: "Ending", he: "הסוף", q: "How does the story end?", qhe: "איך הסיפור נגמר?", lines: [
       { en: "At the end of the story, Pollyanna has a car accident and cannot walk.", he: "בסוף הסיפור, פוליאנה עוברת תאונת דרכים ולא יכולה ללכת.", key: "accident" },
       { en: "She feels very sad, but people from the town come to visit her and tell her how much she helped them.", he: "היא מרגישה מאוד עצובה, אבל אנשים מהעיירה באים לבקר אותה ומספרים לה כמה היא עזרה להם.", key: "visit" },
       { en: "Aunt Polly changes her attitude, shows her love, and sends Pollyanna to a special doctor so she can walk again.", he: "הדודה פולי משנה את היחס שלה, מראה את האהבה שלה, ושולחת את פוליאנה לרופא מיוחד כדי שתוכל ללכת שוב.", key: "attitude" },
@@ -53,6 +53,7 @@ const BR_ACTS = [
   { id: "fill", icon: "✏️", title: "המילה החסרה", desc: "משלימים את המילה החשובה בכל משפט" },
   { id: "build", icon: "🧩", title: "בונים משפט", desc: "מסדרים את המילים לפי הסדר הנכון" },
   { id: "write", icon: "✍️", title: "כותבים בעצמי", desc: "רואים את המשפט בעברית וכותבים אותו באנגלית" },
+  { id: "answer", icon: "🎤", title: "עונים על 3 השאלות", desc: "כמו בבוק ריפורט: מה מסופר, הדמויות, איך זה נגמר – בכתב או בקול" },
 ];
 const brKey = a => "br:" + a;
 
@@ -79,7 +80,11 @@ function showBR() {
         <div class="sright">${st === "current" ? '<div class="now">👉 עכשיו</div>' : ""}
           ${r && r.times ? `<div class="done-badge">✅ ${r.total ? `${r.best} מתוך ${r.total}` : G(KID, "עשית", "עשית")}</div>${r.times > 1 ? `<div class="times">${G(KID, "תרגלת", "תרגלת")} ${r.times} פעמים</div>` : ""}` : ""}</div>
       </a>`; }).join("")}</div>
-    <div class="panel instr"><b>💡 טיפ:</b> אחרי שסיימת את כל השלבים, כדאי לחזור כל יום לשלב 6 ("כותבים בעצמי") עד שהמשפטים יוצאים בקלות.</div>`);
+    <div class="panel instr"><b>❓ בבוק ריפורט ישאלו 3 שאלות:</b>
+      <ol class="tipslist"><li><b class="en">What is the story about?</b> – מה מסופר בסיפור (Plot)</li>
+      <li><b class="en">Tell me about the characters.</b> – ספרי על הדמויות (Main Characters)</li>
+      <li><b class="en">How does the story end?</b> – איך הסיפור נגמר (Ending)</li></ol>
+      <b>💡 טיפ:</b> אחרי שסיימת את כל השלבים, כדאי לחזור כל יום לשלב 7 ("עונים על 3 השאלות") עד שהתשובות יוצאות בקלות.</div>`);
 }
 function brSave(act, right, total) {
   const p = load(), k = brKey(act);
@@ -120,7 +125,8 @@ function brLearn() {
       התרגום לעברית מוסתר – ${G(KID, "נסי", "נסה")} קודם להבין לבד, ואז ${G(KID, "לחצי", "לחץ")} על "👀 תרגום".</div>
     <div class="row"><button class="btn secondary" id="allHe">👀 להראות את כל התרגומים</button></div>
     ${BR.sections.map(s => `
-      <div class="sec brsec"><h3><span class="en">${s.en}</span> · ${s.he} <button class="sp" data-say-sec="${s.id}">🔊</button></h3>
+      <div class="sec brsec"><div class="brqhead">❓ השאלה: <b class="en">${s.q}</b> <span class="muted">(${s.qhe})</span></div>
+        <h3><span class="en">${s.en}</span> · ${s.he} <button class="sp" data-say-sec="${s.id}">🔊</button></h3>
         ${s.lines.map(l => `<div class="brline">
           <div class="en brtext"><button class="sp" data-say-line="${esc(l.en)}">🔊</button> ${glossed(l.en, BR.gloss)}</div>
           <button class="hebtn">👀 תרגום</button><div class="brhe">${l.he}</div>
@@ -253,7 +259,7 @@ function brBuild() {
 }
 
 // ---------- שלב 6: כותבים בעצמי ----------
-const brWords = s => norm(s.replace(/—/g, " ")).split(" ").filter(Boolean);
+const brWords = s => norm(s.replace(/[—-]/g, " ")).split(" ").filter(Boolean).map(w => w === "eleven" ? "11" : w);
 function brCompare(target, typed) {
   // LCS בין המילים – כדי לסמן אילו מילים נכתבו נכון ואילו חסרות
   const a = brWords(target), b = brWords(typed);
@@ -306,7 +312,80 @@ function brWrite() {
   draw();
 }
 
+// ---------- שלב 7: עונים על 3 השאלות (כמו בבוק ריפורט) ----------
+const BR_SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let brRec = null;
+function brStopRec() { if (brRec) { try { brRec.stop(); } catch {} brRec = null; } }
+window.addEventListener("hashchange", brStopRec);
+function brAnswer() {
+  const items = BR.sections.map(s => ({ ...s, target: s.lines.map(l => l.en).join(" "), typed: "", res: null, hint: false, best: 0 }));
+  let i = 0;
+  const draw = () => {
+    brStopRec();
+    const it = items[i];
+    const words = brWords(it.target);
+    const hintWords = [...new Set(it.lines.map(l => l.name || l.key).concat(it.lines.filter(l => l.name).map(l => l.key)))];
+    h(`<div class="hero"><div class="stage">שלב 7</div><h1>🎤 עונים על 3 השאלות</h1></div>
+      <div class="qcount">שאלה ${i + 1} מתוך 3</div>
+      <div class="panel brq">
+        <div class="bigq en">${it.q} <button class="sp" id="sayQ">🔊</button></div>
+        <div class="muted center">${it.qhe}</div>
+        <div class="secinstr">${G(KID, "עני", "ענה")} באנגלית מהזיכרון – כמו בבוק ריפורט. אפשר לכתוב${BR_SR ? ", או ללחוץ על 🎤 ולהגיד בקול" : ""}. לא צריך מילה במילה – העיקר שכל הרעיונות יהיו שם.</div>
+        ${it.hint ? `<div class="hint en">💡 ${hintWords.join(" · ")}</div>` : ""}
+        <textarea id="typed" class="en" dir="ltr" rows="6" spellcheck="false" placeholder="Answer in English..." ${it.res ? "readonly" : ""}>${esc(it.typed)}</textarea>
+        ${BR_SR && !it.res ? `<div class="row"><button class="btn secondary" id="micBtn">🎤 להגיד בקול</button></div><div class="muted center" id="micMsg"></div>` : ""}
+        <div class="qfb" id="fb">${it.res ? `
+          <div class="${it.res.pct >= 70 ? "ok" : "half"}">${it.res.pct >= 85 ? "🏆 מושלם כמעט! זאת תשובה מצוינת לבוק ריפורט" : it.res.pct >= 70 ? "✅ תשובה טובה מאוד! כמעט כל הרעיונות שם" : it.res.pct >= 40 ? "👍 חלק גדול כבר אצלך! המילים בצהוב – מה שעוד חסר" : "🌱 התחלה טובה. הנה התשובה המלאה – המילים הירוקות כבר אצלך"}
+            <span class="pctag">${it.res.pct}%</span></div>
+          <div class="after en">${words.map((w, k) => `<span class="${it.res.hit[k] ? "wok" : "wmiss"}">${w}</span>`).join(" ")}</div>
+          <div class="model en">${esc(it.target)} <button class="sp" id="sayIt">🔊</button></div>` : ""}</div>
+        <div class="row">${it.res ? `<button class="btn secondary" id="retry">🔁 לענות שוב</button>`
+          : `<button class="btn secondary" id="hintBtn" ${it.hint ? "disabled" : ""}>💡 רמז: מילים חשובות</button> <button class="btn" id="check">✔ בדיקה</button>`}</div>
+      </div>
+      <div class="navrow"><button class="btn secondary" id="prev" ${i ? "" : "disabled"}>➡ הקודמת</button>
+        <button class="btn" id="next" ${it.res ? "" : "disabled"}>${i === items.length - 1 ? "סיום ✔" : "הבאה ⬅"}</button></div>`);
+    const ta = document.getElementById("typed");
+    ta.oninput = () => it.typed = ta.value;
+    document.getElementById("sayQ").onclick = () => say(it.q, 0.85);
+    const hb = document.getElementById("hintBtn"); if (hb) hb.onclick = () => { it.hint = true; draw(); };
+    const c = document.getElementById("check");
+    if (c) c.onclick = () => {
+      if (!it.typed.trim()) { ta.focus(); return; }
+      brStopRec();
+      // כמה מהמילים של התשובה המלאה נאמרו/נכתבו (לפי הסדר) – בלי להוריד על מילים נוספות
+      const r = brCompare(it.target, it.typed);
+      it.res = { hit: r.hit, pct: Math.round(r.hit.filter(Boolean).length / r.hit.length * 100) };
+      it.best = Math.max(it.best, it.res.pct); draw();
+    };
+    const rt = document.getElementById("retry"); if (rt) rt.onclick = () => { it.res = null; it.typed = ""; it.hint = false; draw(); };
+    const si = document.getElementById("sayIt"); if (si) si.onclick = () => say(it.target, 0.85);
+    const mb = document.getElementById("micBtn");
+    if (mb) mb.onclick = () => {
+      const msg = document.getElementById("micMsg");
+      if (brRec) { brStopRec(); mb.textContent = "🎤 להגיד בקול"; msg.textContent = ""; return; }
+      if ("speechSynthesis" in window) speechSynthesis.cancel();
+      const r = new BR_SR(); brRec = r;
+      r.lang = "en-US"; r.continuous = true; r.interimResults = false;
+      r.onresult = e => {
+        for (let k = e.resultIndex; k < e.results.length; k++) if (e.results[k].isFinal) {
+          it.typed = (it.typed.trim() + " " + e.results[k][0].transcript.trim()).trim(); ta.value = it.typed;
+        }
+      };
+      r.onerror = e => { msg.textContent = e.error === "not-allowed" || e.error === "service-not-allowed" ? "הדפדפן חסם את המיקרופון – אפשר לכתוב את התשובה במקום 🙂" : e.error === "no-speech" ? "לא שמעתי – " + G(KID, "נסי", "נסה") + " שוב, קצת יותר חזק" : "המיקרופון לא עבד הפעם – אפשר לכתוב במקום"; };
+      r.onend = () => { if (brRec === r) { brRec = null; mb.textContent = "🎤 להגיד בקול"; } };
+      try { r.start(); mb.textContent = "⏹ סיימתי לדבר"; msg.textContent = "🔴 מקשיב... " + G(KID, "דברי", "דבר") + " באנגלית, ובסוף " + G(KID, "לחצי", "לחץ") + " על \"סיימתי לדבר\""; }
+      catch { msg.textContent = "המיקרופון לא עבד הפעם – אפשר לכתוב במקום"; brRec = null; }
+    };
+    document.getElementById("prev").onclick = () => { i--; draw(); };
+    document.getElementById("next").onclick = () => {
+      if (i < items.length - 1) { i++; draw(); return; }
+      brDone("answer", items.filter(x => x.best >= 70).length, items.length);
+    };
+  };
+  draw();
+}
+
 function routeBR(act) {
-  const f = { learn: brLearn, chars: brChars, tf: brTF, fill: brFill, build: brBuild, write: brWrite }[act];
+  const f = { learn: brLearn, chars: brChars, tf: brTF, fill: brFill, build: brBuild, write: brWrite, answer: brAnswer }[act];
   return f ? f() : showBR();
 }
