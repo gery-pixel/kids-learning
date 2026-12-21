@@ -41,3 +41,36 @@ function pickUSFemaleVoice() {
   const best = us.slice().sort((a, b) => score(b) - score(a))[0];
   return best || null;   // אין קול אמריקאי? משאירים לדפדפן לבחור לפי en-US
 }
+
+// ===== דיווח להורים במייל =====
+// כל משימה שילד מסיים נשלחת לגיליון Google של ההורים (דרך Google Apps Script),
+// ומשם נשלח סיכום למייל כל יומיים. הקוד של הסקריפט: tools/email-report.gs
+// REPORT_URL = כתובת ה-Web App של הסקריפט (ריק = הדיווח כבוי).
+const REPORT_URL = "";
+const REPORT_QUEUE = "report_queue";
+function reportTask(kid, subject, key, label, right, total) {
+  if (!REPORT_URL || !kid) return;
+  let q = [];
+  try { q = JSON.parse(localStorage.getItem(REPORT_QUEUE)) || []; } catch {}
+  q.push({ kid: kid.id, name: kid.name, subject, key, label, right, total, at: new Date().toISOString() });
+  localStorage.setItem(REPORT_QUEUE, JSON.stringify(q.slice(-300)));
+  flushReports();
+}
+let reportBusy = false;
+function flushReports() {
+  if (!REPORT_URL || reportBusy) return;
+  let q = [];
+  try { q = JSON.parse(localStorage.getItem(REPORT_QUEUE)) || []; } catch {}
+  if (!q.length) return;
+  reportBusy = true;
+  // text/plain + no-cors: נשלח בלי בקשת הרשאה מקדימה. אם אין רשת – נשאר בתור ויישלח בפעם הבאה.
+  fetch(REPORT_URL, { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(q) })
+    .then(() => {
+      let now = [];
+      try { now = JSON.parse(localStorage.getItem(REPORT_QUEUE)) || []; } catch {}
+      localStorage.setItem(REPORT_QUEUE, JSON.stringify(now.slice(q.length)));
+    })
+    .catch(() => {})
+    .finally(() => { reportBusy = false; });
+}
+if (typeof window !== "undefined" && window.addEventListener) window.addEventListener("load", flushReports);

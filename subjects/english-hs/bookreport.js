@@ -101,6 +101,8 @@ function brSave(act, right, total) {
   const r = p[k] || { best: 0, times: 0 };
   r.times++; if (total) { r.best = Math.max(r.best, right); r.total = total; r.last = right; }
   p[k] = r; store(p);
+  const sq = act.startsWith("say:") && brSayQs().find(q => q.id === act.slice(4));
+  reportTask(KID, "אנגלית", k, sq ? `בוק ריפורט – עונה בקול: ${sq.q}` : `בוק ריפורט – ${(BR_ACTS.find(a => a.id === act) || {}).title || act}`, total ? right : null, total || null);
 }
 function brNext() { return `<a class="btn continue" href="#/br">📚 חזרה לבוק ריפורט ⬅<small>לבחור שאלה או תרגול אחר</small></a>`; }
 function brDone(act, right, total) {

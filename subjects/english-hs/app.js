@@ -22,6 +22,7 @@ function saveAttempt(id, score, total, skills) {
   p[id] = r;
   (p.log = p.log || []).push({ id, date: today(), pct: pct(score, total) });
   store(p);
+  reportTask(KID, "אנגלית", id, "אנסין: " + TEXTS[id].title, score, total);
   return first;
 }
 const isDone = (p, id) => !!(p[id] && p[id].times);

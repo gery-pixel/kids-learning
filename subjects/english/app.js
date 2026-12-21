@@ -32,6 +32,14 @@ function saveResult(key, correct, total) {
   r.best = Math.max(r.best, correct); r.total = total; r.times++; r.last = correct;
   p["r:" + key] = r;
   localStorage.setItem(STORE_KEY, JSON.stringify(p));
+  reportTask(KID, "אנגלית", key, taskLabel(key), correct, total);
+}
+// שם קריא למשימה – לדיווח להורים
+function taskLabel(key) {
+  const [a, b] = key.split(":");
+  if (a === "exam") return "הכנה למבחן: " + ((typeof EXAM_ACTS !== "undefined" && (EXAM_ACTS.find(x => x.id === b) || {}).name) || b);
+  const t = TOPICS.find(x => x.id === a), act = ACTIVITIES.find(x => x.id === b);
+  return (t ? t.name : a) + " – " + (act ? act.name : b);
 }
 function isDone(p, key) { return !!(p["r:" + key] || p[key]); }
 // תגית עדינה: מה עשתה ואיך הצליחה

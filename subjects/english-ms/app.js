@@ -9,12 +9,22 @@ const STORE_KEY = "progress_" + KID.id + "_english_ms";
 // ---------- שמירת התקדמות ----------
 function load() { try { return JSON.parse(localStorage.getItem(STORE_KEY)) || {}; } catch { return {}; } }
 function store(p) { localStorage.setItem(STORE_KEY, JSON.stringify(p)); }
-function markDone(key) { const p = load(); p[key] = p[key] || { done: true }; store(p); }
+function markDone(key) { const p = load(); p[key] = p[key] || { done: true }; store(p); reportTask(KID, "אנגלית", key, taskLabel(key), null, null); }
 function saveResult(key, correct, total) {
   const p = load();
   const r = typeof p[key] === "object" && p[key].total ? p[key] : { best: 0, total, times: 0 };
   r.best = Math.max(r.best, correct); r.total = total; r.times++; r.last = correct;
   p[key] = r; store(p);
+  reportTask(KID, "אנגלית", key, taskLabel(key), correct, total);
+}
+// שם קריא למשימה – לדיווח להורים
+function taskLabel(key) {
+  const [a, id] = key.split(/-(.+)/);
+  if (a === "learn") return `לימוד מילים – יום ${id}`;
+  if (a === "practice") return `תרגול מילים – יום ${id}`;
+  if (a === "review") return `חזרה שבועית – שבוע ${id}`;
+  if (a === "text") return `הבנת הנקרא: ${(TEXTS[id] || {}).title || id}`;
+  return key;
 }
 const isDone = (p, key) => !!p[key];
 
