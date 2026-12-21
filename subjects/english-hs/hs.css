@@ -109,3 +109,13 @@ details.heard summary { cursor: pointer; font-weight: 700; }
 audio { margin-top: 6px; width: 100%; max-width: 360px; }
 .wsaid { background: #fff1c9; border-radius: 4px; padding: 0 4px; direction: ltr; display: inline-block; }
 .wbetter { background: #e3f8ef; border-radius: 4px; padding: 0 4px; direction: ltr; display: inline-block; font-weight: 700; }
+.qtabs { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 4px 0 12px; }
+.qtab { border: 2px solid #dfe3ec; background: #fff; border-radius: 999px; padding: 6px 14px; font-family: inherit; font-size: 1rem; font-weight: 700; cursor: pointer; color: var(--text); }
+.qtab.small { font-size: .85rem; padding: 4px 10px; font-weight: 600; direction: ltr; }
+.qtab.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.step.sayq .stitle { direction: ltr; text-align: right; }
+.practice { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+.pcard { background: #fff; border-radius: 16px; padding: 12px; text-align: center; box-shadow: 0 2px 8px rgba(0,0,0,.05); color: inherit; text-decoration: none; }
+.pcard:hover { transform: translateY(-2px); }
+.picon { font-size: 1.8rem; }
+.ptitle { font-weight: 800; margin: 2px 0; }

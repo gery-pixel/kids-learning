@@ -46,45 +46,55 @@ const BR = {
 const BR_LINES = BR.sections.flatMap(s => s.lines.map(l => ({ ...l, sec: s.id })));
 const BR_CHARS = BR.sections.find(s => s.id === "chars").lines;
 
+// תרגול נוסף – לא חובה, בכל סדר
 const BR_ACTS = [
   { id: "learn", icon: "📖", title: "קוראים ומבינים", desc: "כל משפט עם תרגום והקראה" },
   { id: "chars", icon: "👥", title: "מי זה מי?", desc: "מתאימים בין הדמויות לתיאורים" },
-  { id: "tf", icon: "✅", title: "נכון או לא נכון?", desc: "בודקים שהבנו את הסיפור" },
   { id: "fill", icon: "✏️", title: "המילה החסרה", desc: "משלימים את המילה החשובה בכל משפט" },
   { id: "build", icon: "🧩", title: "בונים משפט", desc: "מסדרים את המילים לפי הסדר הנכון" },
   { id: "write", icon: "✍️", title: "כותבים בעצמי", desc: "רואים את המשפט בעברית וכותבים אותו באנגלית" },
-  { id: "answer", icon: "🎤", title: "עונים בקול על 3 השאלות", desc: "כמו בבוק ריפורט: עונים בקול, ומקבלים משוב מה טוב ומה להוסיף" },
 ];
+// השאלות שעונים עליהן בקול: 3 השאלות של הבוק ריפורט + תרגול קצר על כל דמות בנפרד
+function brSayQs() {
+  const main = BR.sections.map(s => ({ id: s.id, main: true, q: s.q, qhe: s.qhe, lines: s.lines, target: s.lines.map(l => l.en).join(" "), ideas: BR_IDEAS[s.id], icon: { plot: "📘", chars: "👥", end: "🏁" }[s.id] }));
+  const chars = BR_CHARS.map((c, k) => ({ id: "c" + k, q: `Tell me about ${c.name}.`, qhe: `ספרי על ${c.he.split(":")[0]}.`, lines: [c], target: c.en, ideas: [BR_IDEAS.chars[k]], icon: "🙂" }));
+  return [...main, ...chars];
+}
 const brKey = a => "br:" + a;
 
 // ---------- דף הבית של הבוק ריפורט ----------
+const brSayBest = (p, id) => { const r = p[brKey("say:" + id)]; return r && r.times ? r.best / r.total : null; };
 function brCard(p) {
-  const n = BR_ACTS.filter(a => isDone(p, brKey(a.id))).length;
+  const main = BR.sections.map(s => s.id), n = main.filter(id => (brSayBest(p, id) || 0) >= .7).length;
   return `<a class="panel brcard" href="#/br">
     <div class="bricon">📚</div>
     <div class="brinfo"><div class="brt">Book Report: <span class="en">${BR.title}</span></div>
-      <div class="sdesc">לומדים את המשפטים של העבודה – ${BR_ACTS.length} שלבים קצרים</div>
-      <div class="pbar"><div style="width:${Math.round(n / BR_ACTS.length * 100)}%"></div></div><div class="ptext">${n} מתוך ${BR_ACTS.length} שלבים</div></div>
+      <div class="sdesc">מתרגלים להגיד בקול את התשובות לשאלות של העבודה</div>
+      <div class="pbar"><div style="width:${Math.round(n / main.length * 100)}%"></div></div><div class="ptext">${n} מתוך ${main.length} שאלות ${G(KID, "את כבר עונה", "אתה כבר עונה")} טוב</div></div>
+  </a>`;
+}
+function brSayCard(p, q) {
+  const b = brSayBest(p, q.id), r = p[brKey("say:" + q.id)];
+  return `<a class="step ${b !== null && b >= .7 ? "done" : "todo"} sayq" href="#/br/say/${q.id}">
+    <div class="icon">${q.icon}</div>
+    <div class="info"><div class="stitle en">${q.q}</div><div class="sdesc">${q.qhe}</div></div>
+    <div class="sright">${b === null ? `<div class="now">🎤 לענות</div>` : `<div class="done-badge">${b >= .7 ? "✅" : "🌱"} ${r.best}/${r.total} רעיונות</div>${r.times > 1 ? `<div class="times">${G(KID, "ענית", "ענית")} ${r.times} פעמים</div>` : ""}`}</div>
   </a>`;
 }
 function showBR() {
-  const p = load();
-  let found = false;
+  const p = load(), qs = brSayQs();
   h(`<div class="hero"><div class="stage">Book Report</div><h1>📚 <span class="en">${BR.title}</span></h1>
-      <p>${G(KID, "עברי", "עבור")} על השלבים לפי הסדר. בסוף ${G(KID, "תדעי", "תדע")} את כל המשפטים של העבודה 💪</p></div>
-    <div class="steps">${BR_ACTS.map((a, i) => {
-      const r = p[brKey(a.id)], st = isDone(p, brKey(a.id)) ? "done" : found ? "todo" : (found = true, "current");
-      return `<a class="step ${st}" href="#/br/${a.id}">
-        <div class="num">${st === "done" ? "✓" : i + 1}</div><div class="icon">${a.icon}</div>
-        <div class="info"><div class="stitle">שלב ${i + 1}: ${a.title}</div><div class="sdesc">${a.desc}</div></div>
-        <div class="sright">${st === "current" ? '<div class="now">👉 עכשיו</div>' : ""}
-          ${r && r.times ? `<div class="done-badge">✅ ${r.total ? `${r.best} מתוך ${r.total}` : G(KID, "עשית", "עשית")}</div>${r.times > 1 ? `<div class="times">${G(KID, "תרגלת", "תרגלת")} ${r.times} פעמים</div>` : ""}` : ""}</div>
-      </a>`; }).join("")}</div>
-    <div class="panel instr"><b>❓ בבוק ריפורט ישאלו 3 שאלות:</b>
-      <ol class="tipslist"><li><b class="en">What is the story about?</b> – מה מסופר בסיפור (Plot)</li>
-      <li><b class="en">Tell me about the characters.</b> – ספרי על הדמויות (Main Characters)</li>
-      <li><b class="en">How does the story end?</b> – איך הסיפור נגמר (Ending)</li></ol>
-      <b>💡 טיפ:</b> אחרי שסיימת את כל השלבים, כדאי לחזור כל יום לשלב 7 ("עונים בקול") עד שהתשובות יוצאות בקלות.</div>`);
+      <p>${G(KID, "בחרי", "בחר")} שאלה, ${G(KID, "עני", "ענה")} עליה בקול, ו${G(KID, "קבלי", "קבל")} משוב. אפשר לבחור כל שאלה, בכל סדר.</p></div>
+    <h3 class="section">🎤 3 השאלות של הבוק ריפורט</h3>
+    <div class="steps">${qs.filter(q => q.main).map(q => brSayCard(p, q)).join("")}</div>
+    <h3 class="section">🙂 תרגול קצר: כל דמות בנפרד</h3>
+    <p class="how">אם השאלה על הדמויות ארוכה מדי – אפשר להתאמן על דמות אחת בכל פעם.</p>
+    <div class="steps">${qs.filter(q => !q.main).map(q => brSayCard(p, q)).join("")}</div>
+    <h3 class="section">🛠️ תרגול נוסף (לא חובה)</h3>
+    <p class="how">עוזר לזכור את המשפטים. אפשר לבחור כל תרגול, ולצאת ממנו בכל רגע.</p>
+    <div class="practice">${BR_ACTS.map(a => { const r = p[brKey(a.id)]; return `
+      <a class="pcard" href="#/br/${a.id}"><div class="picon">${a.icon}</div><div class="ptitle">${a.title}</div><div class="sdesc">${a.desc}</div>
+        ${r && r.times ? `<div class="done-badge">✅ ${r.total ? `${r.best} מתוך ${r.total}` : G(KID, "עשית", "עשית")}</div>` : ""}</a>`; }).join("")}</div>`);
 }
 function brSave(act, right, total) {
   const p = load(), k = brKey(act);
@@ -92,11 +102,7 @@ function brSave(act, right, total) {
   r.times++; if (total) { r.best = Math.max(r.best, right); r.total = total; r.last = right; }
   p[k] = r; store(p);
 }
-function brNext(act) {
-  const i = BR_ACTS.findIndex(a => a.id === act), nx = BR_ACTS[i + 1];
-  return nx ? `<a class="btn continue" href="#/br/${nx.id}">לשלב הבא ⬅<small>${nx.icon} ${nx.title}</small></a>`
-    : `<a class="btn continue" href="#/br">🏆 ${G(KID, "סיימת", "סיימת")} את כל השלבים! ⬅<small>חזרה לבוק ריפורט</small></a>`;
-}
+function brNext() { return `<a class="btn continue" href="#/br">📚 חזרה לבוק ריפורט ⬅<small>לבחור שאלה או תרגול אחר</small></a>`; }
 function brDone(act, right, total) {
   brSave(act, right, total);
   const P = total ? right / total : 1;
@@ -104,8 +110,8 @@ function brDone(act, right, total) {
   h(`<div class="result big">
       <div class="score">${total ? `${right} / ${total}` : "✅"}</div>
       <div><b>${msg}</b></div>
-      <div class="row">${brNext(act)}</div>
-      <div class="row"><button class="btn secondary" id="again">🔁 לתרגל שוב</button> <a class="btn secondary" href="#/br">📚 לכל השלבים</a></div>
+      <div class="row">${brNext()}</div>
+      <div class="row"><button class="btn secondary" id="again">🔁 לתרגל שוב</button></div>
     </div>`);
   document.getElementById("again").onclick = () => route();
 }
@@ -120,7 +126,7 @@ function brBindWords() {
 
 // ---------- שלב 1: קוראים ומבינים ----------
 function brLearn() {
-  h(`<div class="hero"><div class="stage">שלב 1</div><h1>📖 קוראים ומבינים</h1></div>
+  h(`<div class="hero"><div class="stage">תרגול נוסף</div><h1>📖 קוראים ומבינים</h1></div>
     <div class="panel instr"><b>מה עושים?</b> ${G(KID, "קראי", "קרא")} כל משפט. ${G(KID, "לחצי", "לחץ")} על 🔊 כדי לשמוע אותו, ועל מילה כדי לראות מה היא אומרת.
       התרגום לעברית מוסתר – ${G(KID, "נסי", "נסה")} קודם להבין לבד, ואז ${G(KID, "לחצי", "לחץ")} על "👀 תרגום".</div>
     <div class="row"><button class="btn secondary" id="allHe">👀 להראות את כל התרגומים</button></div>
@@ -132,13 +138,13 @@ function brLearn() {
           <button class="hebtn">👀 תרגום</button><div class="brhe">${l.he}</div>
         </div>`).join("")}
       </div>`).join("")}
-    <div class="row"><button class="btn" id="doneLearn">✔ קראתי והבנתי – לשלב הבא ⬅</button></div>`);
+    <div class="row"><button class="btn" id="doneLearn">✔ קראתי והבנתי ⬅</button></div>`);
   brBindWords();
   app.querySelectorAll("[data-say-line]").forEach(b => b.onclick = () => say(b.dataset.sayLine, 0.85));
   app.querySelectorAll("[data-say-sec]").forEach(b => b.onclick = () => say(BR.sections.find(s => s.id === b.dataset.saySec).lines.map(l => l.en).join(" "), 0.85));
   app.querySelectorAll(".hebtn").forEach(b => b.onclick = () => b.parentElement.classList.toggle("showhe"));
   document.getElementById("allHe").onclick = () => app.querySelectorAll(".brline").forEach(x => x.classList.add("showhe"));
-  document.getElementById("doneLearn").onclick = () => { brSave("learn"); location.hash = "#/br/chars"; };
+  document.getElementById("doneLearn").onclick = () => { brSave("learn"); location.hash = "#/br"; };
 }
 
 // ---------- מנוע שאלות: שאלה אחת בכל פעם ----------
@@ -155,7 +161,7 @@ function brQuiz(act, head, items) {
         <div class="qfb" id="fb"></div>
       </div>
       <div class="navrow"><button class="btn secondary" id="prev" ${i ? "" : "disabled"}>➡ הקודמת</button>
-        <button class="btn" id="next" ${it.ans === null ? "disabled" : ""}>${i === its.length - 1 ? "סיום ✔" : "הבאה ⬅"}</button></div>`);
+        <button class="btn" id="next">${i === its.length - 1 ? "סיום ✔" : "הבאה ⬅"}</button></div>`);
     if (it.sayQ) document.getElementById("sayQ").onclick = () => say(it.sayQ, 0.85);
     const mark = () => {
       const okK = it.opts.indexOf(it.ok);
@@ -188,22 +194,13 @@ function brChars() {
     opts: [c.name, ...shuffle(names.filter(n => n !== c.name)).slice(0, 3)] }));
   const B = shuffle(BR_CHARS).map(c => ({ q: `<span class="qlabel">מה נכון על</span> ${c.name}?`, qEn: true, optsEn: true, sayQ: c.name,
     opts: [c.desc, ...shuffle(BR_CHARS.filter(x => x !== c)).slice(0, 2).map(x => x.desc)] }));
-  brQuiz("chars", `<div class="hero"><div class="stage">שלב 2</div><h1>👥 מי זה מי?</h1></div>`, [...A, ...B]);
-}
-
-// ---------- שלב 3: נכון / לא נכון ----------
-function brTF() {
-  brQuiz("tf", `<div class="hero"><div class="stage">שלב 3</div><h1>✅ נכון או לא נכון?</h1></div>`,
-    shuffle(BR.tf).map(([s, t]) => {
-      const opts = ["✔ True – נכון", "✘ False – לא נכון"];
-      return { q: esc(s), qEn: true, sayQ: s, keep: true, opts, ok: t ? opts[0] : opts[1] };
-    }));
+  brQuiz("chars", `<div class="hero"><div class="stage">תרגול נוסף</div><h1>👥 מי זה מי?</h1></div>`, [...A, ...B]);
 }
 
 // ---------- שלב 4: המילה החסרה ----------
 function brFill() {
   const keys = BR_LINES.map(l => l.key);
-  brQuiz("fill", `<div class="hero"><div class="stage">שלב 4</div><h1>✏️ המילה החסרה</h1><p>${G(KID, "בחרי", "בחר")} את המילה שחסרה במשפט מהעבודה</p></div>`,
+  brQuiz("fill", `<div class="hero"><div class="stage">תרגול נוסף</div><h1>✏️ המילה החסרה</h1><p>${G(KID, "בחרי", "בחר")} את המילה שחסרה במשפט מהעבודה</p></div>`,
     BR_LINES.map(l => ({
       q: esc(l.en).replace(new RegExp(`\\b${l.key}\\b`), "<span class='blank'>_______</span>"), qEn: true, optsEn: true,
       opts: [l.key, ...shuffle(keys.filter(k => k !== l.key)).slice(0, 3)], after: `<button class="sp" onclick="say(this.dataset.s,0.85)" data-s="${esc(l.en)}">🔊</button> ${esc(l.en)}`,
@@ -227,7 +224,7 @@ function brBuild() {
   const draw = () => {
     const it = items[i];
     const pool = it.pool || (it.pool = shuffle(it.words.map((w, k) => ({ w, k }))));
-    h(`<div class="hero"><div class="stage">שלב 5</div><h1>🧩 בונים משפט</h1></div>
+    h(`<div class="hero"><div class="stage">תרגול נוסף</div><h1>🧩 בונים משפט</h1></div>
       <div class="qcount">משפט ${i + 1} מתוך ${items.length}</div>
       <div class="panel brq">
         <div class="secinstr">${G(KID, "לחצי", "לחץ")} על המילים לפי הסדר הנכון. לחיצה על מילה בשורה העליונה מחזירה אותה.</div>
@@ -238,7 +235,7 @@ function brBuild() {
         ${it.done ? `<div class="row"><button class="sp" id="sayIt">🔊 להקשיב למשפט</button></div>` : ""}
       </div>
       <div class="navrow"><button class="btn secondary" id="prev" ${i ? "" : "disabled"}>➡ הקודם</button>
-        <button class="btn" id="next" ${it.done ? "" : "disabled"}>${i === items.length - 1 ? "סיום ✔" : "הבא ⬅"}</button></div>`);
+        <button class="btn" id="next">${i === items.length - 1 ? "סיום ✔" : "הבא ⬅"}</button></div>`);
     app.querySelectorAll(".tiles2 .tilew").forEach(b => b.onclick = () => { if (it.done) return; it.placed.push(pool.find(x => x.k === +b.dataset.k)); draw(); });
     app.querySelectorAll("#line .tilew").forEach(b => b.onclick = () => { if (it.done) return; it.placed.splice(+b.dataset.j, 1); draw(); });
     const c = document.getElementById("check");
@@ -280,7 +277,7 @@ function brWrite() {
   const draw = () => {
     const it = items[i];
     const sec = BR.sections.find(s => s.id === it.sec);
-    h(`<div class="hero"><div class="stage">שלב 6</div><h1>✍️ כותבים בעצמי</h1></div>
+    h(`<div class="hero"><div class="stage">תרגול נוסף</div><h1>✍️ כותבים בעצמי</h1></div>
       <div class="qcount">משפט ${i + 1} מתוך ${items.length} · <span class="en">${sec.en}</span></div>
       <div class="panel brq">
         <div class="secinstr">${G(KID, "כתבי", "כתוב")} באנגלית את המשפט מהעבודה. לא חייבים בדיוק – גם 85% מהמילים זה מצוין.</div>
@@ -294,7 +291,7 @@ function brWrite() {
         <div class="row">${it.res ? `<button class="btn secondary" id="retry">🔁 לכתוב שוב</button>` : `<button class="btn secondary" id="hintBtn" ${it.hint >= 2 ? "disabled" : ""}>💡 רמז${it.hint ? " נוסף" : ""}</button> <button class="btn" id="check">✔ בדיקה</button>`}</div>
       </div>
       <div class="navrow"><button class="btn secondary" id="prev" ${i ? "" : "disabled"}>➡ הקודם</button>
-        <button class="btn" id="next" ${it.res ? "" : "disabled"}>${i === items.length - 1 ? "סיום ✔" : "הבא ⬅"}</button></div>`);
+        <button class="btn" id="next">${i === items.length - 1 ? "סיום ✔" : "הבא ⬅"}</button></div>`);
     const ta = document.getElementById("typed");
     ta.oninput = () => it.typed = ta.value;
     const hb = document.getElementById("hintBtn"); if (hb) hb.onclick = () => { it.hint++; draw(); };
@@ -353,9 +350,9 @@ function brHeardWords(t) {
     .replace(/\bcan ?not\b|\bcan't\b/g, "cannot")
     .split(" ").filter(Boolean);
 }
-function brCheckIdeas(sec, text) {
+function brCheckIdeas(ideas, text) {
   const words = new Set(brHeardWords(text));
-  return BR_IDEAS[sec].map(idea => {
+  return (typeof ideas === "string" ? BR_IDEAS[ideas] : ideas).map(idea => {
     // מספיקה גם צורה עם סיומת (walks, helped, visiting...)
     const has = w => words.has(w) || ["s", "es", "d", "ed", "ing"].some(x => words.has(w + x));
     const hits = idea.g.filter(grp => grp.some(has)).length;
@@ -409,17 +406,16 @@ function brGrammar(text) {
 }
 const brFacts = text => { const t = brHeardWords(text).join(" "); return BR_FACTS.filter(([re]) => re.test(t)).map(([, he]) => he); };
 
-function brAnswer() {
-  const items = BR.sections.map(s => ({ ...s, target: s.lines.map(l => l.en).join(" "), heard: "", audio: null, res: null, best: 0, hint: false }));
-  let i = 0, typeMode = false;
+function brAnswer(qid) {
+  const items = brSayQs().map(q => ({ ...q, heard: "", audio: null, res: null, best: 0, hint: false }));
+  let i = Math.max(0, items.findIndex(x => x.id === qid)), typeMode = false;
   const draw = () => {
     const it = items[i];
     const hintWords = [...new Set(it.lines.map(l => l.name || l.key).concat(it.lines.filter(l => l.name).map(l => l.key)))];
     const res = it.res;
     const good = res ? res.ideas.filter(x => x.ok) : [], miss = res ? res.ideas.filter(x => !x.ok) : [];
     const P = res ? good.length / res.ideas.length : 0;
-    h(`<div class="hero"><div class="stage">שלב 7</div><h1>🎤 עונים בקול על 3 השאלות</h1></div>
-      <div class="qcount">שאלה ${i + 1} מתוך 3</div>
+    h(`<div class="qtabs">${items.map((x, k) => `<button class="qtab ${k === i ? "on" : ""} ${x.main ? "" : "small"}" data-k="${k}">${x.main ? x.icon + " " + { plot: "העלילה", chars: "הדמויות", end: "הסוף" }[x.id] : x.lines[0].name}</button>`).join("")}</div>
       <div class="panel brq">
         <div class="bigq en">${it.q} <button class="sp" id="sayQ">🔊</button></div>
         <div class="muted center">${it.qhe}</div>
@@ -452,8 +448,9 @@ function brAnswer() {
           <details class="heard"><summary>📄 התשובה המלאה מהעבודה</summary><div class="en">${esc(it.target)} <button class="sp" data-s="${esc(it.target)}">🔊</button></div></details>
           <div class="row"><button class="btn secondary" id="retry">🔁 לענות שוב</button></div>`}
       </div>
-      <div class="navrow"><button class="btn secondary" id="prev" ${i ? "" : "disabled"}>➡ הקודמת</button>
-        <button class="btn" id="next" ${res ? "" : "disabled"}>${i === items.length - 1 ? "סיום ✔" : "הבאה ⬅"}</button></div>`);
+      <div class="navrow"><a class="btn secondary" href="#/br">📋 כל השאלות</a>
+        <button class="btn" id="next">${i === items.length - 1 ? "📚 סיום" : "לשאלה הבאה ⬅"}</button></div>`);
+    app.querySelectorAll(".qtab").forEach(b => b.onclick = () => { brStopAll(); i = +b.dataset.k; history.replaceState(null, "", "#/br/say/" + items[i].id); draw(); });
 
     document.getElementById("sayQ").onclick = () => say(it.q, 0.85);
     app.querySelectorAll("[data-s]").forEach(b => b.onclick = () => say(b.dataset.s, 0.85));
@@ -461,7 +458,7 @@ function brAnswer() {
     const mo = document.getElementById("modeBtn"); if (mo) mo.onclick = () => { brStopAll(); typeMode = !typeMode; draw(); };
     const rt = document.getElementById("retry"); if (rt) rt.onclick = () => { it.res = null; it.heard = ""; it.audio = null; it.hint = false; draw(); };
     const evaluate = () => {
-      const ideas = brCheckIdeas(it.id, it.heard);
+      const ideas = brCheckIdeas(it.ideas, it.heard);
       const n = brHeardWords(it.heard).length, tips = [];
       if (n < 12) tips.push(`התשובה קצרה. ${G(KID, "נסי", "נסה")} להגיד כמה משפטים מלאים – כל רעיון במשפט משלו.`);
       if (it.id === "chars" && ideas.filter(x => x.ok).length < 5) tips.push(`בשאלה על הדמויות כדאי לעבור על כל 5 הדמויות לפי הסדר: Pollyanna, Aunt Polly, Nancy, Jimmy Bean, Dr. Chilton – ועל כל אחת משפט אחד.`);
@@ -469,6 +466,7 @@ function brAnswer() {
       if (it.id === "end" && !ideas[0].ok) tips.push(`פתיחה טובה: "At the end of the story, Pollyanna has a car accident..."`);
       it.res = { ideas, tips, gram: brGrammar(it.heard), facts: brFacts(it.heard) };
       it.best = Math.max(it.best, ideas.filter(x => x.ok).length / ideas.length);
+      brSave("say:" + it.id, ideas.filter(x => x.ok).length, ideas.length);
       draw();
     };
     const ct = document.getElementById("checkTyped");
@@ -539,17 +537,18 @@ function brAnswer() {
       mb.classList.add("on"); mb.innerHTML = "⏹<span>סיימתי</span>";
       msg.innerHTML = `<span class="muted">🔴 מקשיב... ${G(KID, "דברי", "דבר")} באנגלית</span>`;
     };
-    document.getElementById("prev").onclick = () => { brStopAll(); i--; draw(); };
     document.getElementById("next").onclick = () => {
       brStopAll();
-      if (i < items.length - 1) { i++; draw(); return; }
-      brDone("answer", items.filter(x => x.best >= .7).length, items.length);
+      if (i < items.length - 1) { i++; history.replaceState(null, "", "#/br/say/" + items[i].id); draw(); return; }
+      location.hash = "#/br";
     };
   };
   draw();
 }
 
 function routeBR(act) {
-  const f = { learn: brLearn, chars: brChars, tf: brTF, fill: brFill, build: brBuild, write: brWrite, answer: brAnswer }[act];
+  const sub = location.hash.replace(/^#\/?/, "").split("/")[2];
+  if (act === "say" || act === "answer") return brAnswer(sub);
+  const f = { learn: brLearn, chars: brChars, fill: brFill, build: brBuild, write: brWrite }[act];
   return f ? f() : showBR();
 }
