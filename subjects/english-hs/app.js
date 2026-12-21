@@ -165,6 +165,7 @@ document.getElementById("backBtn").onclick = () => {
   const [page, id] = location.hash.replace(/^#\/?/, "").split("/");
   if (!page) location.href = "../../kid.html?id=" + KID.id;
   else if (page === "br" && id) location.hash = "#/br";
+  else if (page === "talk" && id) location.hash = "#/talk";
   else location.hash = "#/";
 };
 window.addEventListener("hashchange", route);
@@ -174,6 +175,7 @@ function route() {
   if (page === "u" && TEXTS[id]) return showUnseen(id);
   if (page === "tips") return showTips();
   if (page === "br") return routeBR(id);
+  if (page === "talk") return id ? showTalk(id) : showTalkMenu();
   showHome();
 }
 
@@ -201,6 +203,7 @@ function showHome() {
       <div class="steps">${td.texts.map(id => unseenRow(p, id, isDone(p, id) ? "done" : td.texts.find(x => !isDone(p, x)) === id ? "current" : "todo")).join("")}</div>
     </div>` : `<div class="panel today"><h2>🏆 ${G(KID, "סיימת", "סיימת")} את כל ${ORDER.length} האנסינים!</h2><p>כל הכבוד על ההתמדה. אפשר לחזור לכל קטע ולנסות לשפר. קטעים חדשים בקרוב.</p></div>`}
 
+    ${talkCard(p)}
     ${brCard(p)}
 
     <h3 class="section">📈 ההתקדמות שלי</h3>
