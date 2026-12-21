@@ -107,7 +107,8 @@ function talkSpeak(text, onStart, onEnd) {
   if (!("speechSynthesis" in window)) { onEnd && onEnd(); return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/gu, ""));
-  u.lang = "en-US"; u.rate = talkSlow ? 0.7 : 0.88; if (voice) u.voice = voice;
+  // קצב ומנגינה קרובים לדיבור טבעי (קצב איטי מדי נשמע רובוטי)
+  u.lang = "en-US"; u.rate = talkSlow ? 0.75 : (voice && isNaturalVoice(voice) ? 1 : 0.95); u.pitch = 1.05; if (voice) u.voice = voice;
   u.onstart = () => onStart && onStart(); u.onend = u.onerror = () => onEnd && onEnd();
   speechSynthesis.speak(u);
 }
@@ -118,6 +119,23 @@ function talkStop() {
   try { L.rec && L.rec.stop(); } catch {}
 }
 window.addEventListener("hashchange", () => { talkStop(); if ("speechSynthesis" in window) speechSynthesis.cancel(); });
+
+// ---------- הקול של Emma ----------
+// הקול מגיע מהמכשיר. אם יש רק קול בסיסי (רובוטי) – מראים איך להתקין קול טבעי.
+function talkVoiceTip() {
+  const v = voice || pickUSFemaleVoice();
+  if (v && isNaturalVoice(v)) return `<div class="muted center">🔈 הקול של ${TALK_NAME}: <span class="en">${esc(v.name)}</span> ✨</div>`;
+  const ua = navigator.userAgent;
+  const how = /iPhone|iPad|iPod|Macintosh/.test(ua) && "ontouchend" in document || /iPhone|iPad|iPod/.test(ua)
+    ? `<b>באייפון / אייפד:</b> הגדרות ← נגישות ← תוכן מושמע ← קולות ← English ← <b>Ava (Premium)</b> או <b>Zoe (Premium)</b> ← להוריד. אחר כך לסגור ולפתוח מחדש את Safari.`
+    : /Android/.test(ua)
+    ? `<b>באנדרואיד:</b> הגדרות ← חפשו "המרת טקסט לדיבור" ← מנוע Google ← ⚙️ ← התקנת נתוני קול ← English (United States) ← לבחור קול נשי ולהוריד אותו. אחר כך לפתוח מחדש את Chrome.`
+    : /Macintosh/.test(ua)
+    ? `<b>במק:</b> הגדרות המערכת ← נגישות ← תוכן מושמע ← קול המערכת ← ניהול קולות ← English (US) ← <b>Ava (Premium)</b>. או לפתוח את האתר בדפדפן <b>Edge</b>, שיש בו קולות טבעיים מובנים.`
+    : `<b>במחשב:</b> הכי פשוט – לפתוח את האתר בדפדפן <b>Microsoft Edge</b>. יש בו קולות טבעיים מובנים (Aria, Jenny) שנשמעים כמו בן אדם.`;
+  return `<div class="panel instr voicetip"><b>🔈 רוצים ש${TALK_NAME} תישמע יותר אנושית?</b><br>
+    הקול מגיע מהמכשיר, ובמכשיר הזה יש כרגע קול בסיסי${v ? ` (<span class="en">${esc(v.name)}</span>)` : ""}. אפשר להתקין בחינם קול טבעי:<br>${how}</div>`;
+}
 
 // ---------- רשימת הנושאים ----------
 function talkCard(p) {
@@ -137,6 +155,7 @@ function showTalkMenu() {
     <div class="practice">${TALK_TOPICS.map(t => { const r = p["talk:" + t.id]; return `
       <a class="pcard" href="#/talk/${t.id}"><div class="picon">${t.icon}</div><div class="ptitle en">${t.en}</div><div class="sdesc">${t.he}${t.hard ? " · קצת יותר מאתגר" : ""}</div>
         ${r ? `<div class="done-badge">✅ ${G(KID, "דיברת", "דיברת")} ${r.times} ${r.times === 1 ? "פעם" : "פעמים"}</div>` : ""}</a>`; }).join("")}</div>
+    ${talkVoiceTip()}
     <div class="panel instr"><b>💡 טיפים לשיחה:</b>
       <ul class="tipslist"><li>לא חייבים משפט מושלם – העיקר לדבר.</li>
       <li>נתקעת? ${G(KID, "לחצי", "לחץ")} על <b>💡 איך מתחילים</b> ותקבלי תחילת משפט.</li>
