@@ -27,3 +27,17 @@ function G(kid, f, m) { return kid && kid.gender === "m" ? m : f; }
 
 // הכתובת של מקצוע עבור ילד מסוים
 function subjectPath(s, kid) { return (s.paths && s.paths[kid.id]) || s.path; }
+
+// ===== קול ההקראה: אישה, מבטא אמריקאי =====
+// הקולות שונים בכל מכשיר, אז בוחרים לפי סדר עדיפות: קול נשי אמריקאי מוכר → כל קול אמריקאי שלא ידוע כגברי.
+const US_FEMALE = /samantha|ava|allison|susan|zoe|nicky|joelle|victoria|kathy|karen(?!.*au)|google us english|aria|jenny|zira|michelle|ana\b|emma|sara|libby|female|woman|en-us-x-(sfg|tpc|tpf|iog)|#female/i;
+const US_MALE = /\b(alex|fred|aaron|tom|evan|nathan|daniel|david|guy|mark|ryan|christopher|eric|roger|steffan|brian|male)\b|en-us-x-(iol|iom|tpd)|#male/i;
+function pickUSFemaleVoice() {
+  if (!("speechSynthesis" in window)) return null;
+  const all = speechSynthesis.getVoices();
+  const us = all.filter(v => /^en[-_]US$/i.test(v.lang));
+  const score = v => (US_FEMALE.test(v.name + " " + v.voiceURI) ? 10 : 0) - (US_MALE.test(v.name + " " + v.voiceURI) ? 20 : 0)
+    + (/enhanced|premium|natural|neural/i.test(v.name) ? 2 : 0) + (v.localService ? 1 : 0);
+  const best = us.slice().sort((a, b) => score(b) - score(a))[0];
+  return best || null;   // אין קול אמריקאי? משאירים לדפדפן לבחור לפי en-US
+}

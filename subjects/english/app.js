@@ -56,8 +56,7 @@ function pickOthers(list, correct, n) { return shuffle(list.filter(w => w !== co
 
 let voice = null;
 function chooseVoice() {
-  const vs = speechSynthesis.getVoices().filter(v => v.lang.startsWith("en"));
-  voice = vs.find(v => /en-US/i.test(v.lang) && /female|samantha|google/i.test(v.name)) || vs[0] || null;
+  voice = pickUSFemaleVoice();
 }
 if ("speechSynthesis" in window) { chooseVoice(); speechSynthesis.onvoiceschanged = chooseVoice; }
 function say(text) {
