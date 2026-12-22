@@ -143,3 +143,20 @@ audio { margin-top: 6px; width: 100%; max-width: 360px; }
 .typerow { display: flex; gap: 8px; margin-top: 10px; }
 .talkrow { justify-content: center; gap: 16px; display: flex; }
 .talksum { margin-top: 12px; }
+
+/* Emma חושבת */
+.bubble.typing { display: inline-flex; gap: 5px; padding: 14px 16px; }
+.bubble.typing span { width: 8px; height: 8px; border-radius: 50%; background: #9b7fd1; animation: tdot 1.2s infinite ease-in-out; }
+.bubble.typing span:nth-child(2) { animation-delay: .2s; }
+.bubble.typing span:nth-child(3) { animation-delay: .4s; }
+@keyframes tdot { 0%, 60%, 100% { opacity: .3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-4px); } }
+
+/* חגיגה – כל הכבוד */
+.cheer { position: relative; overflow: hidden; text-align: center; background: linear-gradient(135deg, #fff4d6, #ffe0ec); border: 2px solid #ffd36b; }
+.cheer .big { font-size: 3rem; line-height: 1.1; }
+.cheer h2 { margin: 6px 0; font-size: 1.6rem; }
+.cheer .score { display: inline-block; font-size: 2.4rem; font-weight: 800; color: #e0558a; background: #fff; border-radius: 16px; padding: 2px 18px; margin: 4px 0 8px; box-shadow: 0 2px 8px #0001; }
+.cheer p { font-size: 1.1rem; margin: 6px 0 12px; }
+.cheer .conf { position: absolute; top: -30px; font-size: 1.4rem; animation: fall 3.2s ease-in forwards; pointer-events: none; }
+@keyframes fall { to { transform: translateY(340px) rotate(300deg); opacity: 0; } }
+.brtrophy { margin-top: 6px; font-weight: 700; color: #c0841a; }

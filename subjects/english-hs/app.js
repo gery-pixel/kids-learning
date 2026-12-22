@@ -189,12 +189,35 @@ function unseenRow(p, id, state) {
       ${r && r.times ? `<div class="done-badge">✅ ${pct(r.best, r.total)}</div>${r.times > 1 ? `<div class="times">${G(KID, "תרגלת", "תרגלת")} ${r.times} פעמים</div>` : ""}` : ""}</div>
   </a>`;
 }
+// ---------- חגיגות: הישגים מחוץ לאתר (ציון במבחן / עבודה) ----------
+const CHEERS = [
+  { id: "br98", icon: "🏆", title: "כל הכבוד, יובל!", score: "98",
+    text: `קיבלת 98 בבוק ריפורט על <span class="en">Pollyanna</span>&rlm;! התאמנת, דיברת באנגלית בביטחון – וזה השתלם. אנחנו כל כך גאים בך! 💛` },
+];
+function cheerBanner(p) {
+  const c = CHEERS.find(c => !p["cheer:" + c.id]);
+  if (!c) return "";
+  const conf = ["🎉", "⭐", "🎊", "✨", "💛", "🌟"];
+  return `<div class="panel cheer" id="cheer">
+    ${Array.from({ length: 18 }, (_, i) => `<span class="conf" style="left:${(i * 37) % 100}%;animation-delay:${(i % 6) * .25}s">${conf[i % conf.length]}</span>`).join("")}
+    <div class="big">${c.icon}</div><h2>${c.title}</h2>
+    <div class="score">${c.score}</div>
+    <p>${c.text}</p>
+    <button class="btn" data-cheer="${c.id}">תודה! 🥰</button></div>`;
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest && e.target.closest("[data-cheer]");
+  if (!b) return;
+  const p = load(); p["cheer:" + b.dataset.cheer] = today(); store(p); route();
+});
+
 function showHome() {
   const p = load(), s = stats(p), td = todayDay(p);
   let found = false;
   const st = id => isDone(p, id) ? "done" : found ? "todo" : (found = true, "current");
   h(`
     <div class="hero"><h1>שלום ${KID.name}! 👋</h1><p>אנגלית · כיתה ${KID.grade} · 4 יח"ל · <b>שני אנסינים ביום</b></p></div>
+    ${cheerBanner(p)}
 
     ${td ? `<div class="panel today">
       <div class="stage">יום ${td.day} מתוך ${DAYS.length}</div>

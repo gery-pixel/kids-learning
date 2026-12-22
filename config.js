@@ -46,9 +46,11 @@ function pickUSFemaleVoice() {
 
 // ===== דיווח להורים במייל =====
 // כל משימה שילד מסיים נשלחת לגיליון Google של ההורים (דרך Google Apps Script),
-// ומשם נשלח סיכום למייל כל יומיים. הקוד של הסקריפט: tools/email-report.gs
-// REPORT_URL = כתובת ה-Web App של הסקריפט (ריק = הדיווח כבוי).
-const REPORT_URL = "";
+// ומשם נשלח סיכום למייל כל יומיים. הקוד של הסקריפט: tools/family-server.gs
+// FAMILY_SERVER = כתובת ה-Web App של הסקריפט (ריק = הדיווח ו-Emma החכמה כבויים).
+// אותו שרת משמש גם את Emma (שיחה אנושית עם Claude וקול של ElevenLabs).
+const FAMILY_SERVER = "";
+const REPORT_URL = FAMILY_SERVER;
 const REPORT_QUEUE = "report_queue";
 function reportTask(kid, subject, key, label, right, total) {
   if (!REPORT_URL || !kid) return;

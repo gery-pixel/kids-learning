@@ -39,7 +39,8 @@ function brCard(p) {
     <div class="bricon">📚</div>
     <div class="brinfo"><div class="brt">Book Report: <span class="en">${BR.title}</span></div>
       <div class="sdesc">מתרגלים להגיד בקול את התשובות לשאלות של העבודה</div>
-      <div class="pbar"><div style="width:${Math.round(n / main.length * 100)}%"></div></div><div class="ptext">${n} מתוך ${main.length} שאלות ${G(KID, "את כבר עונה", "אתה כבר עונה")} טוב</div></div>
+      <div class="pbar"><div style="width:${Math.round(n / main.length * 100)}%"></div></div><div class="ptext">${n} מתוך ${main.length} שאלות ${G(KID, "את כבר עונה", "אתה כבר עונה")} טוב</div>
+      <div class="brtrophy">🏆 הציון בבוק ריפורט: 98 – כל הכבוד!</div></div>
   </a>`;
 }
 function brSayCard(p, q) {

@@ -115,6 +115,8 @@ function talkClips(text) {           // מפרק הודעה (תגובה + שאל
   }
   return out;
 }
+const talkLiveAudio = {};          // תשובות של Emma החכמה: טקסט → קול (ElevenLabs)
+const EMMA_LIVE = () => typeof FAMILY_SERVER === "string" && !!FAMILY_SERVER;
 const talkAudio = typeof Audio === "function" ? new Audio() : null;
 let talkAudioOk = false, talkPlayId = 0;
 // אייפון מאפשר להשמיע רק אחרי נגיעה – "פותחים" את הנגן בנגיעה הראשונה
@@ -134,7 +136,8 @@ function talkSpeak(text, onStart, onEnd) {
   const id = ++talkPlayId;
   if ("speechSynthesis" in window) speechSynthesis.cancel();
   if (talkAudio) talkAudio.pause();
-  const clips = talkAudio && talkClips(text);
+  const liveClip = talkLiveAudio[talkClean(text)];
+  const clips = talkAudio && (liveClip ? [liveClip] : talkClips(text));
   const done = () => { if (id === talkPlayId) onEnd && onEnd(); };
   if (!clips || !clips.length) { onStart && onStart(); talkSpeakTTS(text, done); return; }
   onStart && onStart();
@@ -162,6 +165,7 @@ window.addEventListener("hashchange", () => { talkStop(); talkHush(); });
 // ---------- הקול של Emma ----------
 // הקול מגיע מהמכשיר. אם יש רק קול בסיסי (רובוטי) – מראים איך להתקין קול טבעי.
 function talkVoiceTip() {
+  if (EMMA_LIVE()) return `<div class="muted center">✨ ${TALK_NAME} מקשיבה באמת למה ש${G(KID, "את אומרת", "אתה אומר")} ומדברת בקול אנושי</div>`;
   if (TALK_KEYS.length) return `<div class="muted center">🔈 הקול של ${TALK_NAME} מוקלט מראש בקול אנושי – לא צריך להתקין כלום ✨</div>`;
   const v = voice || pickUSFemaleVoice();
   if (v && isNaturalVoice(v)) return `<div class="muted center">🔈 הקול של ${TALK_NAME}: <span class="en">${esc(v.name)}</span> ✨</div>`;
@@ -211,12 +215,17 @@ function showTalk(tid) {
   const answers = [];      // מה שהיא אמרה
   let qi = 0, asked = false, moreAsked = false, typeMode = false, answered = 0;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Emma החכמה: כל תשובה של Emma נכתבת ע"י Claude לפי מה שנאמר, ומושמעת בקול של ElevenLabs (דרך השרת המשפחתי)
+  let LIVE = EMMA_LIVE(), busy = false, ended = false, liveHint = "", liveErr = "", lastOpt = {};
+  const fixes = [];
+  const lastEmma = () => { const m = [...log].reverse().find(x => x.who === "emma"); return m ? m.text : ""; };
 
   const draw = () => {
-    const q = T.qs[qi], finished = qi >= T.qs.length;
-    h(`<div class="talkhead"><span class="talkface" id="face">👩🏼</span><div><b class="en">${TALK_NAME}</b><div class="muted">${T.icon} <span class="en">${T.en}</span> · שאלה ${Math.min(qi + 1, T.qs.length)} מתוך ${T.qs.length}</div></div></div>
-      <div class="chat" id="chat">${log.map(m => `<div class="msg ${m.who}"><div class="bubble en">${esc(m.text)}${m.who === "emma" ? ` <button class="sp small" data-s="${esc(m.text)}">🔊</button>` : ""}</div>${m.he && m.showHe ? `<div class="msghe">${m.he}</div>` : ""}</div>`).join("")}</div>
+    const q = T.qs[Math.min(qi, T.qs.length - 1)], finished = LIVE ? ended : qi >= T.qs.length;
+    h(`<div class="talkhead"><span class="talkface" id="face">👩🏼</span><div><b class="en">${TALK_NAME}</b><div class="muted">${T.icon} <span class="en">${T.en}</span> · ${LIVE ? (answered ? `${answered} תשובות` : "שיחה חופשית") : `שאלה ${Math.min(qi + 1, T.qs.length)} מתוך ${T.qs.length}`}</div></div></div>
+      <div class="chat" id="chat">${log.map(m => `<div class="msg ${m.who}"><div class="bubble en">${esc(m.text)}${m.who === "emma" ? ` <button class="sp small" data-s="${esc(m.text)}">🔊</button>` : ""}</div>${m.he && m.showHe ? `<div class="msghe">${m.he}</div>` : ""}</div>`).join("")}${busy ? `<div class="msg emma"><div class="bubble typing"><span></span><span></span><span></span></div></div>` : ""}</div>
       ${finished ? talkSummary() : `
+      ${liveErr ? liveErrBox() : ""}
       <div class="talkctl">
         <div class="tools">
           <button class="tool" id="again">🔁 שוב</button><button class="tool ${talkSlow ? "on" : ""}" id="slow">🐢 לאט</button>
@@ -234,11 +243,13 @@ function showTalk(tid) {
     const last = chat.lastElementChild; if (last) last.scrollIntoView({ block: "nearest" });
     app.querySelectorAll("[data-s]").forEach(b => b.onclick = () => talkSpeak(b.dataset.s, faceOn, faceOff));
     if (finished) { bindSummary(); return; }
-    document.getElementById("again").onclick = () => talkSpeak(q.q, faceOn, faceOff);
-    document.getElementById("slow").onclick = () => { talkSlow = !talkSlow; document.getElementById("slow").classList.toggle("on", talkSlow); talkSpeak(q.q, faceOn, faceOff); };
+    const cur = () => LIVE ? lastEmma() : q.q;
+    document.getElementById("again").onclick = () => cur() && talkSpeak(cur(), faceOn, faceOff);
+    document.getElementById("slow").onclick = () => { talkSlow = !talkSlow; document.getElementById("slow").classList.toggle("on", talkSlow); if (cur()) talkSpeak(cur(), faceOn, faceOff); };
     document.getElementById("heBtn").onclick = () => { const m = [...log].reverse().find(x => x.who === "emma" && x.he); if (m) { m.showHe = true; draw(); } };
-    document.getElementById("hint").onclick = () => { document.getElementById("hintBox").innerHTML = `💡 ${esc(q.s)}`; };
-    document.getElementById("skip").onclick = () => { talkStop(); nextQ("No problem! Let's try another one."); };
+    document.getElementById("hint").onclick = () => { const s = LIVE ? liveHint : q.s; if (s) document.getElementById("hintBox").innerHTML = `💡 ${esc(s)}`; };
+    document.getElementById("skip").onclick = () => { talkStop(); if (LIVE) { if (!busy) emmaTurn({ skip: true }); } else nextQ("No problem! Let's try another one."); };
+    bindLiveErr();
     const mo = document.getElementById("mode"); if (mo) mo.onclick = () => { talkStop(); typeMode = !typeMode; draw(); };
     const sendBtn = document.getElementById("send");
     if (sendBtn) {
@@ -248,7 +259,11 @@ function showTalk(tid) {
     }
     const mic = document.getElementById("mic");
     if (mic) mic.onclick = () => listen(mic);
-    if (!asked) { asked = true; talkSpeak(log[log.length - 1].text, faceOn, faceOff); }
+    if (busy || liveErr) {
+      [mic, sendBtn].forEach(b => b && (b.disabled = true));
+      const m = document.getElementById("msg"); if (m && busy) m.innerHTML = `<span class="muted">${TALK_NAME} חושבת...</span>`;
+    }
+    if (!asked && log.length && log[log.length - 1].who === "emma") { asked = true; talkSpeak(log[log.length - 1].text, faceOn, faceOff); }
   };
   const faceOn = () => { const f = document.getElementById("face"); if (f) f.classList.add("talking"); };
   const faceOff = () => { const f = document.getElementById("face"); if (f) f.classList.remove("talking"); };
@@ -301,6 +316,7 @@ function showTalk(tid) {
   }
 
   function answer(text) {
+    if (LIVE) { log.push({ who: "me", text }); answers.push(text); answered++; return emmaTurn(); }
     const q = T.qs[qi];
     log.push({ who: "me", text });
     const words = norm(text).split(" ").filter(Boolean);
@@ -333,7 +349,9 @@ function showTalk(tid) {
     const all = answers.join(" ");
     const words = norm(all).split(" ").filter(Boolean).length;
     const longest = answers.reduce((a, b) => norm(b).split(" ").length > norm(a).split(" ").length ? b : a, "");
-    const gram = talkGrammar(all).slice(0, 4);
+    const seen = new Set();
+    const gram = (LIVE && fixes.length ? fixes.filter(f => f && f.said && !seen.has(f.said.toLowerCase()) && seen.add(f.said.toLowerCase()))
+      .map(f => ({ said: f.said, better: f.better, he: esc(f.why_he || "") })) : talkGrammar(all)).slice(0, 4);
     const good = TALK_GOOD.filter(([re]) => re.test(norm(all))).map(([, he]) => he);
     return `<div class="fbox good talksum">
       <div class="ftitle">🎉 כל הכבוד! ${G(KID, "דיברת", "דיברת")} באנגלית</div>
@@ -349,7 +367,54 @@ function showTalk(tid) {
   }
   function bindSummary() { document.getElementById("again2").onclick = () => route(); }
 
-  emma(T.qs[0].q, T.qs[0].he);
-  draw();
+  // ---------- Emma החכמה ----------
+  function emmaTurn(opt = {}) {
+    lastOpt = opt; busy = true; liveErr = ""; draw();
+    const body = { action: "emma", code: localStorage.getItem("family_code") || "", kid: KID.id,
+      topic: { id: T.id, en: T.en, ideas: T.qs.map(x => x.q) },
+      history: log.map(m => ({ who: m.who, text: m.text })), answers: answered, skip: !!opt.skip };
+    fetch(FAMILY_SERVER, { method: "POST", headers: { "Content-Type": "text/plain" }, body: JSON.stringify(body) })
+      .then(r => r.json())
+      .then(r => {
+        if (location.hash.indexOf("talk/" + T.id) < 0) return;   // יצאה מהשיחה בינתיים
+        busy = false;
+        if (r.error) { liveErr = r.error === "code" || r.error === "limit" ? r.error : "net"; if (r.detail) console.warn(r.detail); draw(); return; }
+        if (r.audio) talkLiveAudio[talkClean(r.reply)] = "data:audio/mpeg;base64," + r.audio;
+        liveHint = r.hint || ""; (r.fixes || []).forEach(f => fixes.push(f));
+        emma(r.reply, r.reply_he); asked = false;
+        if (r.end) finishLive(); else draw();
+      })
+      .catch(() => { if (location.hash.indexOf("talk/" + T.id) < 0) return; busy = false; liveErr = "net"; draw(); });
+  }
+  function finishLive() {
+    ended = true;
+    const p = load(); const r = p["talk:" + T.id] || { times: 0 }; r.times++; r.last = today(); r.answers = answered; p["talk:" + T.id] = r; store(p);
+    reportTask(KID, "אנגלית", "talk:" + T.id, `שיחה עם ${TALK_NAME}: ${T.en}`, answered, answered);
+    draw(); talkSpeak(log[log.length - 1].text, faceOn, faceOff);
+  }
+  function liveErrBox() {
+    if (liveErr === "code") return `<div class="panel instr"><b>🔒 קוד משפחתי</b><br>כדי לדבר עם ${TALK_NAME} צריך להקליד פעם אחת את הקוד המשפחתי (אמא/אבא יודעים אותו).
+      <div class="typerow"><input id="fcode" class="copyin" dir="ltr" autocomplete="off"><button class="btn" id="fcodeOk">אישור</button></div></div>`;
+    if (liveErr === "limit") return `<div class="panel instr">😴 ${TALK_NAME} צריכה לנוח – הגעתם למספר השיחות של היום. אפשר להמשיך בשיחה הרגילה. <button class="btn secondary" id="offline">לשיחה הרגילה</button></div>`;
+    return `<div class="panel instr">😕 לא הצלחתי להתחבר ל-${TALK_NAME}. ${G(KID, "בדקי", "בדוק")} שיש אינטרנט.
+      <div class="row"><button class="btn" id="retry">🔁 לנסות שוב</button> <button class="btn secondary" id="offline">לשיחה הרגילה</button></div></div>`;
+  }
+  function bindLiveErr() {
+    const ok = document.getElementById("fcodeOk");
+    if (ok) {
+      const inp = document.getElementById("fcode");
+      ok.onclick = () => { const v = inp.value.trim(); if (!v) return; localStorage.setItem("family_code", v); emmaTurn(lastOpt); };
+      inp.onkeydown = e => { if (e.key === "Enter") ok.onclick(); };
+    }
+    const rt = document.getElementById("retry"); if (rt) rt.onclick = () => emmaTurn(lastOpt);
+    const off = document.getElementById("offline");
+    if (off) off.onclick = () => {   // ממשיכים עם Emma הרגילה (שאלות קבועות)
+      LIVE = false; liveErr = ""; qi = 0; answered = 0; answers.length = 0; log.length = 0; moreAsked = false;
+      emma(T.qs[0].q, T.qs[0].he); asked = false; draw();
+    };
+  }
+
+  if (LIVE) { draw(); emmaTurn(); }
+  else { emma(T.qs[0].q, T.qs[0].he); draw(); }
 }
 const talkPick = a => a[Math.floor(Math.random() * a.length)];
