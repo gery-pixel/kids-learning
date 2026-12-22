@@ -23,6 +23,7 @@ function taskLabel(key) {
   if (a === "learn") return `לימוד מילים – יום ${id}`;
   if (a === "practice") return `תרגול מילים – יום ${id}`;
   if (a === "review") return `חזרה שבועית – שבוע ${id}`;
+  if (a === "dict") return `הכתבה: ${(dictOf(id) || {}).title || id}`;
   if (a === "text") return `הבנת הנקרא: ${(TEXTS[id] || {}).title || id}`;
   return key;
 }
@@ -117,6 +118,7 @@ let lastDay = null;
 document.getElementById("backBtn").onclick = () => {
   const [page] = location.hash.replace(/^#\/?/, "").split("/");
   if (!page) location.href = "../../kid.html?id=" + KID.id;
+  else if (page === "dict" && location.hash.split("/").length > 3) location.hash = "#/dict/" + location.hash.split("/")[2];
   else if (["learn", "practice", "text", "review"].includes(page) && lastDay) location.hash = "#/day/" + lastDay;
   else location.hash = "#/";
 };
@@ -124,7 +126,8 @@ window.addEventListener("hashchange", route);
 
 function route() {
   if ("speechSynthesis" in window) speechSynthesis.cancel();
-  const [page, id] = location.hash.replace(/^#\/?/, "").split("/");
+  const [page, id, sub] = location.hash.replace(/^#\/?/, "").split("/");
+  if (page === "dict") return routeDict(id, sub);
   if (page === "day" && dayOf(id)) { lastDay = +id; return showDay(dayOf(id)); }
   if (page === "learn" && dayOf(id)) return showLearn(dayOf(id));
   if (page === "practice" && dayOf(id)) return showPractice(dayOf(id));
@@ -150,6 +153,8 @@ function showHome() {
   const today = todayDay(p);
   h(`
     <div class="hero"><h1>שלום ${KID.name}! 👋</h1><p>אנגלית · כיתה ${KID.grade} · ${DAYS.length} ימי תרגול, ${Object.keys(TEXTS).length} קטעי קריאה, ${DAYS.length * 8} מילים</p></div>
+
+    ${dictCard(p)}
 
     ${today ? `
     <div class="panel today">
