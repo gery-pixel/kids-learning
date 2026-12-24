@@ -1,0 +1,50 @@
+/* עברית – אתגרי קריאה */
+.hero.small { margin-bottom: 14px; }
+.hero.small h1 { font-size: 2rem; }
+.center { text-align: center; }
+.muted { color: var(--muted); }
+.intro { line-height: 1.7; font-size: 1.08rem; }
+.introrow { display: flex; gap: 14px; align-items: flex-start; }
+.introbig { font-size: 3rem; line-height: 1; }
+.textcard { background: #fffdf6; border: 2px solid #ffe6a3; }
+.ctext { font-size: 1.3rem; line-height: 1.9; }
+.ctext p { margin: 0 0 8px; }
+.ctext p.gap { margin: 0 0 14px; }
+.ctext.poem { text-align: center; font-size: 1.35rem; }
+.ctext.poem p { margin: 0 0 2px; }
+.tools { justify-content: flex-start; margin: 0 0 10px; }
+.btn.small { font-size: 1rem; padding: 8px 14px; }
+.btn.big { font-size: 1.4rem; padding: 14px 26px; }
+.qhead { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 4px; }
+.qnum { font-weight: 800; color: var(--muted); }
+.qskill { background: #f1ebff; color: #6a4bbf; border-radius: 999px; padding: 4px 12px; font-size: .95rem; font-weight: 700; }
+.qcard { margin-top: 12px; }
+.qlabel { color: var(--muted); font-weight: 700; margin-bottom: 4px; }
+.qtext { font-size: 1.45rem; font-weight: 800; line-height: 1.5; margin-bottom: 6px; }
+.choices.list .choice { text-align: right; font-size: 1.2rem; line-height: 1.4; }
+.why { background: #f4f6fb; border-radius: 14px; padding: 10px 14px; margin-top: 10px; font-size: 1.1rem; }
+.peek { margin-top: 14px; background: #fff; border-radius: 16px; padding: 10px 16px; border: 2px dashed #e5e9f2; }
+.peek summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; }
+.peek .ctext { margin-top: 10px; font-size: 1.15rem; }
+.olist { margin: 10px 0; padding-inline-start: 28px; font-size: 1.15rem; line-height: 1.8; }
+.olist li.empty { color: #bbb; }
+.olist li.ok { color: #1e8449; font-weight: 700; }
+.olist li.bad { color: #c0392b; }
+.olist.right { background: #ecfaf3; border-radius: 12px; padding: 8px 34px 8px 12px; }
+.openans { width: 100%; box-sizing: border-box; font-family: inherit; font-size: 1.2rem; line-height: 1.6; padding: 12px; border-radius: 14px; border: 2px solid #e5e9f2; resize: vertical; margin-top: 8px; }
+.openans:focus { outline: none; border-color: var(--accent); }
+.btn.on { background: #ef476f; color: #fff; animation: pulse 1.2s infinite; }
+@keyframes pulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+.hintbox { background: #fff8db; border-radius: 14px; padding: 12px 14px; margin-top: 12px; font-size: 1.1rem; line-height: 1.6; }
+.hintbox .row { margin-top: 8px; }
+.linkbtn { border: 0; background: none; color: var(--muted); text-decoration: underline; cursor: pointer; font-family: inherit; font-size: 1rem; }
+.fbox { border-radius: 16px; padding: 14px 16px; margin: 12px 0; line-height: 1.7; font-size: 1.1rem; }
+.fbox.good { background: #ecfaf3; border: 2px solid #22b07d; }
+.fbox.grow { background: #fffaf0; border: 2px solid #ffb347; }
+.ftitle { font-size: 1.3rem; font-weight: 800; margin-bottom: 6px; }
+.model { margin-top: 8px; background: #fff; border-radius: 12px; padding: 8px 12px; }
+.skills { display: flex; flex-direction: column; gap: 10px; }
+.skrow { display: grid; grid-template-columns: minmax(130px, 1fr) 2fr auto; gap: 10px; align-items: center; }
+.skbar { height: 12px; background: #eef0f6; border-radius: 999px; overflow: hidden; }
+.skbar > div { height: 100%; background: linear-gradient(90deg, #ffb3d1, #ff6fa8); border-radius: 999px; }
+.bigstars { font-size: 3rem; letter-spacing: 6px; }

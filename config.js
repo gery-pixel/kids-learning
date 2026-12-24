@@ -8,14 +8,14 @@ const SUBJECTS = {
              // לכל ילד תוכנית משלו
              paths: { yael: "subjects/english/index.html", matan: "subjects/english-ms/index.html", yuval: "subjects/english-hs/index.html" } },
   math:    { name: "חשבון",    icon: "➕", path: "", ready: false },
-  hebrew:  { name: "עברית",    icon: "📖", path: "", ready: false },
+  hebrew:  { name: "עברית",    icon: "📖", ready: true, paths: { yael: "subjects/hebrew/index.html" } },
   science: { name: "מדעים",    icon: "🔬", path: "", ready: false },
 };
 
 const KIDS = [
   { id: "yuval", name: "יובל", en: "Yuval", gender: "f", grade: "י'", emoji: "🦁", color: "#4f8cff", subjects: ["english"] },
   { id: "matan", name: "מתן",  en: "Matan", gender: "m", grade: "ז'", emoji: "🚀", color: "#22b07d", subjects: ["english"] },
-  { id: "yael",  name: "יעל",  en: "Yael", gender: "f", grade: "ד'", emoji: "🦋", color: "#ff6fa8", subjects: ["english"] },
+  { id: "yael",  name: "יעל",  en: "Yael", gender: "f", grade: "ד'", emoji: "🦋", color: "#ff6fa8", subjects: ["english", "hebrew"] },
 ];
 
 function getKid(id) {
@@ -52,11 +52,12 @@ function pickUSFemaleVoice() {
 const FAMILY_SERVER = "";
 const REPORT_URL = FAMILY_SERVER;
 const REPORT_QUEUE = "report_queue";
-function reportTask(kid, subject, key, label, right, total) {
+// detail (לא חובה): פרטים נוספים לדוח, למשל התשובות הפתוחות באתגרי קריאה
+function reportTask(kid, subject, key, label, right, total, detail) {
   if (!REPORT_URL || !kid) return;
   let q = [];
   try { q = JSON.parse(localStorage.getItem(REPORT_QUEUE)) || []; } catch {}
-  q.push({ kid: kid.id, name: kid.name, subject, key, label, right, total, at: new Date().toISOString() });
+  q.push({ kid: kid.id, name: kid.name, subject, key, label, right, total, detail: detail || null, at: new Date().toISOString() });
   localStorage.setItem(REPORT_QUEUE, JSON.stringify(q.slice(-300)));
   flushReports();
 }

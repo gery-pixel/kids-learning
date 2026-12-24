@@ -21,7 +21,7 @@ const KIDS_ORDER = ["יובל", "מתן", "יעל"];   // הסדר במייל
 const EVERY_DAYS = 2;                         // כל כמה ימים לשלוח
 const SEND_HOUR = 19;                         // בערך באיזו שעה
 const LOG = "יומן משימות";
-const HEAD = ["תאריך", "ילד/ה", "מקצוע", "משימה", "נכון", "מתוך", "אחוז", "מפתח", "מזהה"];
+const HEAD = ["תאריך", "ילד/ה", "מקצוע", "משימה", "נכון", "מתוך", "אחוז", "מפתח", "מזהה", "פרטים"];
 
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -52,7 +52,7 @@ function report_(data) {
       const total = r.total ? Number(r.total) : "";
       return [new Date(r.at || Date.now()), String(r.name || r.kid || "").slice(0, 30), String(r.subject || "").slice(0, 30),
         String(r.label || r.key || "").slice(0, 150), right, total, total ? Math.round(right / total * 100) : "",
-        String(r.key || "").slice(0, 80), String(r.kid || "").slice(0, 20)];
+        String(r.key || "").slice(0, 80), String(r.kid || "").slice(0, 20), r.detail ? JSON.stringify(r.detail).slice(0, 40000) : ""];
     });
     if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, HEAD.length).setValues(rows);
     return ContentService.createTextOutput("ok");
@@ -73,13 +73,14 @@ function setup() {
 function summarize_(rows, since) {
   const by = {};
   rows.forEach(r => {
-    const [date, name, subject, label, right, total, pct] = r;
+    const [date, name, subject, label, right, total, pct, key, kid, detail] = r;
     if (!(date instanceof Date) || date <= since || !name) return;
     const k = by[name] = by[name] || { tasks: 0, days: {}, pcts: [], list: [] };
     k.tasks++;
     k.days[Utilities.formatDate(date, Session.getScriptTimeZone(), "yyyy-MM-dd")] = 1;
     if (pct !== "" && pct !== null) k.pcts.push(Number(pct));
-    k.list.push({ date, subject, label, right, total, pct });
+    let det = null; try { det = detail ? JSON.parse(detail) : null; } catch (e) {}
+    k.list.push({ date, subject, label, right, total, pct, detail: det });
   });
   return by;
 }
@@ -111,6 +112,7 @@ function sendReport() {
       ${avg !== null ? `<div>ממוצע: <b>${avg}%</b> · הכי גבוה: <b>${best}%</b></div>` : ""}
       <table style="border-collapse:collapse;margin-top:6px;font-size:14px">${rows}</table>
       ${k.list.length > 12 ? `<div style="color:#777">ועוד ${k.list.length - 12} משימות – הרשימה המלאה בגיליון.</div>` : ""}
+      ${readingSection_(n, k.list.filter(x => x.detail && x.detail.kind === "reading"))}
     </div>`;
   });
   html += `<div style="color:#777;margin-top:12px">כל המשימות נשמרות בגיליון: <a href="${SpreadsheetApp.getActiveSpreadsheet().getUrl()}">פתיחת הגיליון</a></div></div>`;
@@ -248,4 +250,53 @@ function testEmma() {
   const code = PropertiesService.getScriptProperties().getProperty("FAMILY_CODE");
   const r = emma_({ code, topic: { id: "food", en: "Food", ideas: ["What is your favorite food?"] }, history: [], answers: 0 });
   console.log(JSON.stringify(Object.assign({}, r, { audio: r.audio ? "OK (" + r.audio.length + " chars)" : "none" }), null, 2));
+}
+
+// ================= הבנת הנקרא – פירוט ורשמים במייל =================
+const SKILL_HE = { find: "מוצאת מידע בטקסט", infer: "הסקת מסקנות", words: "פירוש מילים וביטויים", order: "סדר אירועים", opinion: "הבעת דעה ונימוק" };
+const LEVEL_HE = { full: "✅ מלאה", part: "🌱 חלקית", none: "🔸 לא ענתה על העיקר" };
+
+function readingSection_(name, items) {
+  if (!items.length) return "";
+  const e_ = v => String(v == null ? "" : v).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const sk = {};
+  items.forEach(x => Object.keys(x.detail.skills || {}).forEach(k => { const v = x.detail.skills[k]; sk[k] = sk[k] || [0, 0]; sk[k][0] += v[0]; sk[k][1] += v[1]; }));
+  const bars = Object.keys(sk).map(k => { const pc = Math.round(sk[k][0] / sk[k][1] * 100);
+    return `<tr><td style="padding:3px 8px">${SKILL_HE[k] || k}</td><td style="padding:3px 8px"><div style="width:140px;height:10px;background:#eee;border-radius:6px"><div style="width:${pc}%;height:10px;background:${pc >= 75 ? "#22b07d" : pc >= 50 ? "#ffb347" : "#ef476f"};border-radius:6px"></div></div></td><td style="padding:3px 8px">${pc}%</td></tr>`; }).join("");
+  const opens = [];
+  items.forEach(x => (x.detail.answers || []).forEach(a => { if (a.t === "open" && a.answer) opens.push(Object.assign({ title: x.label }, a)); }));
+  const wrongClosed = [];
+  items.forEach(x => (x.detail.answers || []).forEach(a => { if (a.t !== "open" && a.pts < a.max) wrongClosed.push(a.q); }));
+  const imp = impressions_(name, items);
+  return `<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #ddd">
+    <div style="font-size:16px"><b>📖 הבנת הנקרא – פירוט</b></div>
+    ${imp ? `<div style="background:#f6f1ff;border-radius:10px;padding:10px 12px;margin:8px 0;line-height:1.6"><b>✨ רשמים:</b><br>${imp.replace(/\n/g, "<br>")}</div>` : ""}
+    <table style="border-collapse:collapse;font-size:14px;margin:6px 0">${bars}</table>
+    ${wrongClosed.length ? `<div style="font-size:14px;color:#555">שאלות סגורות שהיה בהן קושי: ${wrongClosed.slice(-6).map(q => `"${e_(q)}"`).join(" · ")}</div>` : ""}
+    ${opens.length ? `<div style="margin-top:8px"><b>✍️ התשובות הפתוחות שלה:</b></div>${opens.slice(-10).map(a => `<div style="margin:6px 0;padding:6px 10px;background:#fafafa;border-radius:8px;font-size:14px">
+      <div style="color:#777">${e_(a.title)} · ${e_(a.q)}</div><div>"${e_(a.answer)}"</div><div style="color:#777">${LEVEL_HE[a.level] || ""}</div></div>`).join("")}` : ""}
+  </div>`;
+}
+
+// רשמים מילוליים על ההבנה – נכתבים ע"י Claude (רק אם הוגדר ANTHROPIC_KEY)
+function impressions_(name, items) {
+  const key = PropertiesService.getScriptProperties().getProperty("ANTHROPIC_KEY");
+  if (!key) return "";
+  const data = items.map(x => ({ challenge: x.label, score: `${x.right}/${x.total}`, answers: (x.detail.answers || []).map(a => ({ question: a.q, skill: SKILL_HE[a.skill] || a.skill, type: a.t === "open" ? "פתוחה" : "סגורה", points: `${a.pts}/${a.max}`, answer: a.answer || undefined })) }));
+  const prompt = `אתה מורה לעברית בבית ספר יסודי. ${name} (כיתה ד') פתרה אתגרי הבנת הנקרא באתר לימוד ביתי. הנה התוצאות שלה, כולל התשובות הפתוחות שכתבה (לפעמים בהכתבה קולית, אז ייתכנו טעויות הקלדה שאינן שלה):
+${JSON.stringify(data)}
+
+כתוב להורה 4–6 משפטים בעברית פשוטה וחמה: מה החוזקות שלה בהבנת הנקרא (עם דוגמה קונקרטית מתשובה שלה), במה כדאי לחזק אותה (למשל הסקת מסקנות, נימוק, שימוש בפרטים מהטקסט), ורעיון אחד קטן ומעשי שההורה יכול לעשות איתה בבית. בלי כותרות, בלי רשימות, בלי ציונים מספריים. אם יש מעט נתונים – אמור זאת בעדינות.`;
+  try {
+    const res = UrlFetchApp.fetch("https://api.anthropic.com/v1/messages", {
+      method: "post", contentType: "application/json", muteHttpExceptions: true,
+      headers: { "x-api-key": key, "anthropic-version": "2026-10-21", "anthropic-beta": "server-side-fallback-2026-07-01" },
+      payload: JSON.stringify({ model: EMMA_MODEL, max_tokens: 4000, fallbacks: "default", output_config: { effort: "medium" }, messages: [{ role: "user", content: prompt.slice(0, 60000) }] }),
+    });
+    if (res.getResponseCode() !== 200) { console.error("impressions " + res.getResponseCode() + ": " + res.getContentText().slice(0, 300)); return ""; }
+    const r = JSON.parse(res.getContentText());
+    if (r.stop_reason !== "end_turn") return "";
+    return (r.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim()
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  } catch (e) { console.error(e); return ""; }
 }
