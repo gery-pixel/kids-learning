@@ -53,8 +53,9 @@ const FAMILY_SERVER = "";
 const REPORT_URL = FAMILY_SERVER;
 const REPORT_QUEUE = "report_queue";
 // detail (לא חובה): פרטים נוספים לדוח, למשל התשובות הפתוחות באתגרי קריאה
+// גם כשעוד אין כתובת לשרת – המשימות נאספות בתור במכשיר, ויישלחו לגיליון ברגע שהוא יחובר.
 function reportTask(kid, subject, key, label, right, total, detail) {
-  if (!REPORT_URL || !kid) return;
+  if (!kid) return;
   let q = [];
   try { q = JSON.parse(localStorage.getItem(REPORT_QUEUE)) || []; } catch {}
   q.push({ kid: kid.id, name: kid.name, subject, key, label, right, total, detail: detail || null, at: new Date().toISOString() });
