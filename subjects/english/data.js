@@ -23,7 +23,7 @@ const TOPICS = [
     id: "u2weather", name: "מזג האוויר", en: "The Weather", icon: "☀️", dict: true,
     words: [
       { en: "sunny", he: "בהיר, שמשי", pic: "☀️" },
-      { en: "warm", he: "חם (נעים)", pic: "🌡️" },
+      { en: "warm", he: "חם (נעים)", pic: "<svg viewBox='0 0 100 100' width='1em' height='1em' role='img' aria-label='warm'><circle cx='50' cy='50' r='47' fill='#ffe9c7'/><circle cx='74' cy='24' r='11' fill='#ffb703'/><g stroke='#ffb703' stroke-width='3' stroke-linecap='round'><path d='M74 7v4M74 37v4M57 24h4M87 24h4M62 12l3 3M83 33l3 3M86 12l-3 3M65 33l-3 3'/></g><path d='M14 30q4 -5 0 -10M22 30q4 -5 0 -10M30 30q4 -5 0 -10' fill='none' stroke='#ff8a5b' stroke-width='3' stroke-linecap='round'/><path d='M28 96q0 -24 22 -24q22 0 22 24z' fill='#ff7aa8'/><path d='M28 80l-8 8l6 6l6 -6M72 80l8 8l-6 6l-6 -6' fill='#ff7aa8'/><circle cx='50' cy='54' r='18' fill='#ffd7b0'/><path d='M32 52q2 -20 18 -20q16 0 18 20q-6 -10 -18 -10q-12 0 -18 10z' fill='#8d5524'/><circle cx='43' cy='53' r='2.2' fill='#333'/><circle cx='57' cy='53' r='2.2' fill='#333'/><circle cx='39' cy='60' r='3.5' fill='#ff9aa2' opacity='.8'/><circle cx='61' cy='60' r='3.5' fill='#ff9aa2' opacity='.8'/><path d='M44 61q6 6 12 0' fill='none' stroke='#333' stroke-width='2.2' stroke-linecap='round'/></svg>" },
       { en: "good for you", he: "בריא, טוב בשבילך", pic: "🥦💪" },
       { en: "Today is ...", he: "היום ...", pic: "📅👉" },
       { en: "What's the weather today?", he: "מה מזג האוויר היום?", pic: "🌦️❓" },
