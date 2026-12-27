@@ -16,7 +16,7 @@ const TOPICS = [
       { en: "come", he: "לבוא", pic: "👋🏃" },
       { en: "okay", he: "בסדר", pic: "👌" },
       { en: "play", he: "לשחק", pic: "🤸‍♀️" },
-      { en: "park", he: "פארק", pic: "🏞️" },
+      { en: "park", he: "גינה, גן שעשועים", pic: "🛝🌳" },
     ],
   },
   {
