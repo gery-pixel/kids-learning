@@ -4,8 +4,35 @@
 
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
-// המילים מתוך רשימת אוצר המילים של יעל (vocabulary_list.xlsx)
+// ===== המילים הנוכחיות (Practice Pages – Write the words) =====
+// t.dict = יש בנושא משימת הכתבה (שומעים + רואים בעברית → כותבים באנגלית)
 const TOPICS = [
+  {
+    id: "u2play", name: "משחקים בפארק", en: "Let's Play", icon: "🏀", dict: true,
+    words: [
+      { en: "we", he: "אנחנו", pic: "👫" },
+      { en: "basketball", he: "כדורסל", pic: "🏀" },
+      { en: "game", he: "משחק", pic: "🎲" },
+      { en: "come", he: "לבוא", pic: "👋🏃" },
+      { en: "okay", he: "בסדר", pic: "👌" },
+      { en: "play", he: "לשחק", pic: "🤸‍♀️" },
+      { en: "park", he: "פארק", pic: "🏞️" },
+    ],
+  },
+  {
+    id: "u2weather", name: "מזג האוויר", en: "The Weather", icon: "☀️", dict: true,
+    words: [
+      { en: "sunny", he: "בהיר, שמשי", pic: "☀️" },
+      { en: "warm", he: "חם (נעים)", pic: "🌡️" },
+      { en: "good for you", he: "בריא, טוב בשבילך", pic: "🥦💪" },
+      { en: "Today is ...", he: "היום ...", pic: "📅👉" },
+      { en: "What's the weather today?", he: "מה מזג האוויר היום?", pic: "🌦️❓" },
+    ],
+  },
+];
+
+// ===== ארכיון: המילים הקודמות (יחידה 1, מתוך vocabulary_list.xlsx) – לא נמחקו, נשמרו עם ההתקדמות =====
+const ARCHIVE_TOPICS = [
   {
     id: "things", name: "בילקוט ובכיתה", en: "School Things", icon: "🎒",
     words: [
@@ -85,3 +112,5 @@ const TOPICS = [
     ],
   },
 ];
+
+const ALL_TOPICS = [...TOPICS, ...ARCHIVE_TOPICS];

@@ -36,7 +36,7 @@ const PICTURES = [
   { pic: "🧒💻", ok: "The pupil has a new computer.", no: ["The pupil has a new book.", "The teacher has a bird."], he: "לתלמיד יש מחשב חדש." },
   { pic: "🎵🎶", ok: "We have music today.", no: ["We have math today.", "We have sports today."], he: "יש לנו מוזיקה היום." },
   { pic: "⚽🏃‍♀️", ok: "My favorite lesson is sports.", no: ["My favorite lesson is art.", "My favorite lesson is English."], he: "השיעור האהוב עליי הוא ספורט." },
-  { pic: TOPICS.flatMap(t => t.words).find(w => w.en === "phone number").pic, ok: "This is my phone number.", no: ["This is my house.", "This is my school."], he: "זה מספר הטלפון שלי." },
+  { pic: ALL_TOPICS.flatMap(t => t.words).find(w => w.en === "phone number").pic, ok: "This is my phone number.", no: ["This is my house.", "This is my school."], he: "זה מספר הטלפון שלי." },
   { pic: "👦👧", ok: "This is my brother and my sister.", no: ["This is my teacher.", "This is my computer."], he: "זה אח שלי ואחות שלי." },
   { pic: "📕🧽✏️", ok: "I have a book, an eraser and a pencil.", no: ["I have a book, a chair and a computer.", "I have a bird and a house."], he: "יש לי ספר, מחק ועיפרון." },
   { pic: "🥪🍎", ok: "It is lunch time.", no: ["It is English time.", "It is homework time."], he: "זה זמן ארוחת צהריים." },
@@ -149,7 +149,7 @@ function showExam(act) {
       : doneBadge(p, "exam:" + a.id, a.id === "aboutme" ? "aboutme" : ""),
   })));
   h(`
-    <div class="hero"><div class="stage">שלב ${EXAM_STEP()} מתוך ${EXAM_STEP()}</div><h1>📝 הכנה למבחן - יחידה 1</h1>
+    <div class="hero"><div class="stage">🗄️ ארכיון</div><h1>📝 הכנה למבחן - יחידה 1</h1>
       <p>כל סוגי השאלות שיהיו במבחן. לא צריך לדעת לכתוב את המילים - רק להבין אותן 😊</p></div>
     <div class="steps">${rows.map(stepRow).join("")}</div>`);
 }

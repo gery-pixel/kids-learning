@@ -14,8 +14,13 @@ const ACTIVITIES = [
   { id: "translate", name: "מה התרגום?",  icon: "🔁", desc: "קוראים מילה ובוחרים תרגום בעברית" },
   { id: "speak",  name: "אומרים בקול",    icon: "🎤", desc: "אומרים את המילה והאתר מקשיב" },
   { id: "spell",  name: "מאייתים",        icon: "✏️", desc: "בונים מילה מאותיות (לא חובה למבחן)", bonus: true },
+  { id: "dict",   name: "הכתבה",          icon: "📝", desc: "שומעים, רואים בעברית – וכותבים באנגלית", dictOnly: true },
 ];
-const MAIN_ACTS = ACTIVITIES.filter(a => !a.bonus);
+const MAIN_ACTS = ACTIVITIES.filter(a => !a.bonus && !a.dictOnly);
+const DICT_ACT = ACTIVITIES.find(a => a.id === "dict");
+// המשימות של נושא: בנושאים החדשים יש גם הכתבה
+function actsFor(t) { return t && t.dict ? [...MAIN_ACTS, DICT_ACT] : MAIN_ACTS; }
+function isArchived(t) { return ARCHIVE_TOPICS.includes(t); }
 
 // ---------- עזרים ----------
 function loadProgress() {
@@ -38,7 +43,7 @@ function saveResult(key, correct, total) {
 function taskLabel(key) {
   const [a, b] = key.split(":");
   if (a === "exam") return "הכנה למבחן: " + ((typeof EXAM_ACTS !== "undefined" && (EXAM_ACTS.find(x => x.id === b) || {}).name) || b);
-  const t = TOPICS.find(x => x.id === a), act = ACTIVITIES.find(x => x.id === b);
+  const t = ALL_TOPICS.find(x => x.id === a), act = ACTIVITIES.find(x => x.id === b);
   return (t ? t.name : a) + " – " + (act ? act.name : b);
 }
 function isDone(p, key) { return !!(p["r:" + key] || p[key]); }
@@ -117,12 +122,14 @@ function navRow(q, showNext, last, nextLabel) {
     <button class="btn" id="nextQ" ${showNext ? "" : "hidden"}>${nextLabel || (last ? "סיום 🎉" : "הבא ⬅")}</button>
   </div>`;
 }
-function topicById(id) { return TOPICS.find(t => t.id === id); }
+function topicById(id) { return ALL_TOPICS.find(t => t.id === id); }
 
 // ---------- ניווט ----------
 document.getElementById("backBtn").onclick = () => {
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   if (parts.length === 0) location.href = "../../kid.html?id=" + KID.id;
+  else if (parts.length === 2 && parts[0] === "topic" && isArchived(topicById(parts[1]))) location.hash = "#/archive";
+  else if (parts.length === 1 && parts[0] === "exam") location.hash = "#/archive";
   else { parts.pop(); if (parts.length === 1 && parts[0] === "topic") parts.pop(); location.hash = "#/" + parts.join("/"); }
 };
 window.addEventListener("hashchange", route);
@@ -135,6 +142,7 @@ function route() {
   const [page, topicId, act] = location.hash.replace(/^#\/?/, "").split("/");
   window.scrollTo(0, 0);
   if (page === "abc") return showAlphabet();
+  if (page === "archive") return showArchive();
   if (page === "exam") return showExam(topicId);
   if (page === "topic" && topicById(topicId)) {
     const t = topicById(topicId);
@@ -144,6 +152,7 @@ function route() {
     if (act === "listen") return showQuiz(t, "listen");
     if (act === "read") return showQuiz(t, "read");
     if (act === "spell") return showSpell(t);
+    if (act === "dict" && t.dict) return showDict(t);
     return showTopic(t);
   }
   showMenu();
@@ -152,19 +161,17 @@ function route() {
 // ---------- תפריט ראשי ----------
 // ---------- המסלול: שלבים מסודרים ----------
 // שלבים 1-6 = נושאי המילים, שלב 7 = הכנה למבחן
-const EXAM_STEP = () => TOPICS.length + 1;
-function topicProgress(p, t) { return MAIN_ACTS.filter(a => isDone(p, t.id + ":" + a.id)).length; }
+const EXAM_STEP = () => ARCHIVE_TOPICS.length + 1;
+function topicProgress(p, t) { return actsFor(t).filter(a => isDone(p, t.id + ":" + a.id)).length; }
 function examProgress(p) { return EXAM_ACTS.filter(a => examDone(p, a.id)).length; }
 
 // לאן ממשיכים עכשיו: השלב הראשון שעוד לא הושלם, והמשימה הראשונה בו
 function nextTarget(p) {
   for (let i = 0; i < TOPICS.length; i++) {
     const t = TOPICS[i];
-    const a = MAIN_ACTS.find(x => !isDone(p, t.id + ":" + x.id));
-    if (a) return { href: `#/topic/${t.id}/${a.id}`, label: `שלב ${i + 1}: ${t.name} · ${a.name}`, started: i > 0 || a !== MAIN_ACTS[0] };
+    const acts = actsFor(t), a = acts.find(x => !isDone(p, t.id + ":" + x.id));
+    if (a) return { href: `#/topic/${t.id}/${a.id}`, label: `שלב ${i + 1}: ${t.name} · ${a.name}`, started: i > 0 || a !== acts[0] };
   }
-  const e = EXAM_ACTS.find(x => !examDone(p, x.id));
-  if (e) return { href: `#/exam/${e.id}`, label: `שלב ${EXAM_STEP()}: הכנה למבחן · ${e.name}`, started: true };
   return null;
 }
 
@@ -191,17 +198,16 @@ function withStates(rows) {
 
 function showMenu() {
   const p = loadProgress();
-  const total = TOPICS.length * SCORED.length * 3;
+  const total = ALL_TOPICS.length * SCORED.length * 3;
   const got = Object.entries(p).filter(([k, v]) => typeof v === "number" && k.includes(":") && !k.startsWith("exam:") && !k.endsWith(":cards") && !k.endsWith(":spell")).reduce((s, [, v]) => s + v, 0);
   const nx = nextTarget(p);
   const rows = withStates([
     ...TOPICS.map((t, i) => {
       const d = topicProgress(p, t);
+      const n = actsFor(t).length;
       return { num: i + 1, href: `#/topic/${t.id}`, icon: t.icon, title: `שלב ${i + 1}: ${t.name}`,
-        desc: `${t.words.length} מילים`, done: d === MAIN_ACTS.length, extra: progressBar(d, MAIN_ACTS.length, "משימות") };
+        desc: `${t.words.length} מילים${t.dict ? " · כולל הכתבה 📝" : ""}`, done: d === n, extra: progressBar(d, n, "משימות") };
     }),
-    { num: EXAM_STEP(), href: "#/exam", icon: "📝", title: `שלב ${EXAM_STEP()}: הכנה למבחן`, desc: "כל סוגי השאלות של יחידה 1",
-      done: examProgress(p) === EXAM_ACTS.length, extra: progressBar(examProgress(p), EXAM_ACTS.length, "משימות") },
   ]);
   h(`
     <div class="hero"><h1>שלום ${KID.name}! 👋</h1><p>אספת ${got} כוכבים ⭐</p></div>
@@ -211,10 +217,26 @@ function showMenu() {
     <div class="steps">${rows.map(stepRow).join("")}</div>
     <h3 class="section">תוספות</h3>
     <div class="steps">
+      <a class="step todo" href="#/archive"><div class="num">🗄️</div><div class="info"><div class="stitle">ארכיון – המילים הקודמות</div><div class="sdesc">כל המילים והתרגולים של יחידה 1, כולל ההכנה למבחן</div></div></a>
       <a class="step todo" href="#/abc"><div class="num">🔤</div><div class="info"><div class="stitle">האותיות</div><div class="sdesc">שומעים את כל האותיות באנגלית</div></div></a>
     </div>
     <div class="parents"><button id="resetBtn">⚙️ להורים: איפוס ההתקדמות</button></div>`);
   document.getElementById("resetBtn").onclick = resetProgress;
+}
+
+// ---------- ארכיון: המילים הקודמות ----------
+function showArchive() {
+  const p = loadProgress();
+  const rows = [
+    ...ARCHIVE_TOPICS.map((t, i) => { const d = topicProgress(p, t);
+      return { num: i + 1, href: `#/topic/${t.id}`, icon: t.icon, title: t.name, desc: `${t.words.length} מילים`,
+        state: d === MAIN_ACTS.length ? "done" : "todo", extra: progressBar(d, MAIN_ACTS.length, "משימות") }; }),
+    { num: EXAM_STEP(), href: "#/exam", icon: "📝", title: "הכנה למבחן", desc: "כל סוגי השאלות של יחידה 1",
+      state: examProgress(p) === EXAM_ACTS.length ? "done" : "todo", extra: progressBar(examProgress(p), EXAM_ACTS.length, "משימות") },
+  ];
+  h(`
+    <div class="hero"><h1>🗄️ ארכיון</h1><p>המילים הקודמות (יחידה 1) – אפשר לחזור ולתרגל מתי ${G(KID, "שתרצי", "שתרצה")}. מה ${G(KID, "שעשית", "שעשית")} נשמר ✨</p></div>
+    <div class="steps">${rows.map(stepRow).join("")}</div>`);
 }
 
 // איפוס כל ההתקדמות באנגלית של הילד/ה, במכשיר הזה (עם "שאלת הורים" כדי שלא יימחק בטעות)
@@ -261,18 +283,19 @@ function showAlphabet() {
 // ---------- מסך נושא ----------
 function showTopic(t) {
   const p = loadProgress();
-  const ti = TOPICS.indexOf(t);
-  const rows = withStates(MAIN_ACTS.map((x, i) => ({
+  const arch = isArchived(t), list = arch ? ARCHIVE_TOPICS : TOPICS;
+  const ti = list.indexOf(t), acts = actsFor(t);
+  const rows = withStates(acts.map((x, i) => ({
     num: i + 1, href: `#/topic/${t.id}/${x.id}`, icon: x.icon, title: x.name, desc: x.desc,
     done: isDone(p, t.id + ":" + x.id),
     extra: doneBadge(p, t.id + ":" + x.id, x.id === "cards" ? "cards" : ""),
   })));
   const complete = rows.every(r => r.done);
-  const next = ti < TOPICS.length - 1 ? { href: `#/topic/${TOPICS[ti + 1].id}`, label: `שלב ${ti + 2}: ${TOPICS[ti + 1].name}` }
-                                       : { href: "#/exam", label: `שלב ${EXAM_STEP()}: הכנה למבחן` };
+  const next = ti < list.length - 1 ? { href: `#/topic/${list[ti + 1].id}`, label: (arch ? "" : `שלב ${ti + 2}: `) + list[ti + 1].name }
+             : arch ? { href: "#/exam", label: "הכנה למבחן" } : { href: "#/", label: "חזרה למסלול" };
   const bonus = ACTIVITIES.filter(x => x.bonus);
   h(`
-    <div class="hero"><div class="stage">שלב ${ti + 1} מתוך ${EXAM_STEP()}</div><h1>${t.icon} ${t.name}</h1><p>${t.words.length} מילים · ${MAIN_ACTS.length} משימות, ${G(KID, "עושים", "עושים")} לפי הסדר</p></div>
+    <div class="hero"><div class="stage">${arch ? "🗄️ ארכיון" : `שלב ${ti + 1} מתוך ${TOPICS.length}`}</div><h1>${t.icon} ${t.name}</h1><p>${t.words.length} מילים · ${acts.length} משימות, ${G(KID, "עושים", "עושים")} לפי הסדר</p></div>
     ${complete ? `<a class="btn continue" href="${next.href}">🎉 ${G(KID, "סיימת", "סיימת")} את השלב! ממשיכים ⬅<small>${next.label}</small></a>` : ""}
     <div class="steps">${rows.map(stepRow).join("")}</div>
     ${bonus.length ? `<h3 class="section">⭐ בונוס</h3><div class="steps">${bonus.map(x => stepRow({
@@ -398,11 +421,11 @@ function showSpell(t) {
 function nextFromHash() {
   const [page, x, y] = location.hash.replace(/^#\/?/, "").split("/");
   if (page === "topic") {
-    const t = topicById(x), i = MAIN_ACTS.findIndex(a => a.id === y);
-    if (i >= 0 && i < MAIN_ACTS.length - 1) return { href: `#/topic/${t.id}/${MAIN_ACTS[i + 1].id}`, label: `משימה ${i + 2}: ${MAIN_ACTS[i + 1].name}` };
-    const ti = TOPICS.indexOf(t);
-    if (ti < TOPICS.length - 1) return { href: `#/topic/${TOPICS[ti + 1].id}`, label: `שלב ${ti + 2}: ${TOPICS[ti + 1].name}` };
-    return { href: "#/exam", label: `שלב ${EXAM_STEP()}: הכנה למבחן` };
+    const t = topicById(x), acts = actsFor(t), i = acts.findIndex(a => a.id === y);
+    if (i >= 0 && i < acts.length - 1) return { href: `#/topic/${t.id}/${acts[i + 1].id}`, label: `משימה ${i + 2}: ${acts[i + 1].name}` };
+    const arch = isArchived(t), list = arch ? ARCHIVE_TOPICS : TOPICS, ti = list.indexOf(t);
+    if (ti < list.length - 1) return { href: `#/topic/${list[ti + 1].id}`, label: (arch ? "" : `שלב ${ti + 2}: `) + list[ti + 1].name };
+    return arch ? { href: "#/exam", label: "הכנה למבחן" } : { href: "#/", label: "חזרה למסלול" };
   }
   if (page === "exam") {
     let id = x;
@@ -413,7 +436,7 @@ function nextFromHash() {
     }
     const i = EXAM_ACTS.findIndex(a => a.id === id);
     if (i >= 0 && i < EXAM_ACTS.length - 1) return { href: `#/exam/${EXAM_ACTS[i + 1].id}`, label: `משימה ${i + 2}: ${EXAM_ACTS[i + 1].name}` };
-    return { href: "#/", label: "חזרה למסלול" };
+    return { href: "#/archive", label: "חזרה לארכיון" };
   }
   return null;
 }
@@ -461,6 +484,8 @@ function micHelp(err) {
 }
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 const SOUNDS_LIKE = {
+  we: ["wee", "whee", "oui"], okay: ["ok", "o k", "okey"], come: ["comes", "calm"], park: ["parked", "bark"], game: ["games"],
+  warm: ["worm", "wom"], sunny: ["sonny", "sunnie"], "today is ...": ["today is", "today"], play: ["plays", "played"],
   see: ["sea", "c", "si"], need: ["knead", "kneed"], write: ["right", "rite"], meet: ["meat"], week: ["weak"],
   new: ["knew", "nu"], me: ["mi", "mee", "mi"], class: ["glass"], thanks: ["thank you", "thank", "thanx"], fly: ["flies"],
   board: ["bored", "bord"], day: ["dei", "dey"], art: ["aren't", "arts"], math: ["maths", "mat"], talk: ["tok", "tuck"],
@@ -473,10 +498,16 @@ function lev(a, b) {
     d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
   return d[a.length][b.length];
 }
+// אחידות להשוואה: אותיות קטנות, בלי גרש/פיסוק/שלוש נקודות, "what is" = "what's"
+function enNorm(x) {
+  return " " + String(x).toLowerCase().replace(/[’‘`]/g, "'").replace(/'/g, "").replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ").trim().replace(/\bwhat is\b/g, "whats").replace(/\bok\b/g, "okay") + " ";
+}
 function matches(heard, target) {
-  target = target.toLowerCase();
-  const ok = [target, ...(SOUNDS_LIKE[target] || [])];
-  const words = heard.toLowerCase().replace(/[^a-z0-9 ]/g, " ").split(/\s+/).filter(Boolean);
+  const key = target.toLowerCase();
+  target = enNorm(target).trim();
+  const ok = [target, ...(SOUNDS_LIKE[key] || [])].map(x => enNorm(x).trim());
+  const words = enNorm(heard).trim().split(" ").filter(Boolean);
   const whole = words.join(" ");
   if (ok.some(x => (" " + whole + " ").includes(" " + x + " "))) return true;
   // סלחנות קטנה למילים ארוכות (ילדים לא תמיד מבטאים מושלם)
@@ -575,3 +606,76 @@ function showSpeak(t) {
 
 // הפעלה - בסוף הקובץ, אחרי שכל ההגדרות נטענו
 route();
+
+// ---------- הכתבה: שומעים + רואים בעברית → כותבים באנגלית ----------
+function showDict(t) {
+  const questions = shuffle(t.words);
+  const st = questions.map(() => ({ ok: false, first: null, tries: 0, typed: "" }));
+  const scr = SCREEN;
+  let q = 0, token = 0;
+  const go = d => { q += d; q < questions.length ? draw() : finish(); };
+  const hintOf = en => en.replace(/\.\.\./g, "…").split("").map((c, i) => /[a-z]/i.test(c) ? (i === 0 ? c : "_") : c).join(" ").replace(/ {3}/g, "   ");
+
+  const draw = () => {
+    const my = ++token, w = questions[q], s = st[q];
+    h(`
+      <div class="panel">
+        <div class="progress">מילה ${q + 1} / ${questions.length}</div>
+        <div class="flash">
+          <div class="pic">${w.pic}</div>
+          <div class="heb" style="font-size:1.6rem;font-weight:700">${w.he}</div>
+        </div>
+        <button class="speak" id="spk" style="width:64px;height:64px;font-size:1.8rem">🔊</button>
+        <p>${G(KID, "כתבי", "כתוב")} את זה באנגלית:</p>
+        <input id="ans" class="en dictin" dir="ltr" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
+          value="${s.ok ? w.en.replace(/"/g, "&quot;") : ""}" ${s.ok ? "disabled" : ""} placeholder="...">
+        <div class="hint en" id="hint" dir="ltr"></div>
+        <div class="row"><button class="btn" id="check" ${s.ok ? "hidden" : ""}>✔️ בדיקה</button></div>
+        <div class="feedback ${s.ok ? "ok" : ""}" id="fb">${s.ok ? "✅ " + w.en : ""}</div>
+        ${navRow(q, true, q === questions.length - 1, s.ok || s.tries ? "" : G(KID, "דלגי ⬅", "דלג ⬅"))}
+      </div>`);
+    const inp = document.getElementById("ans"), fb = document.getElementById("fb"), hint = document.getElementById("hint");
+    const nx = document.getElementById("nextQ");
+    document.getElementById("spk").onclick = () => say(w.en);
+    document.getElementById("prevQ").onclick = () => { if (q > 0) go(-1); };
+    nx.onclick = () => go(1);
+    if (!s.ok) { say(w.en); setTimeout(() => { if (my === token) inp.focus(); }, 300); }
+    if (!s.ok && s.tries >= 2) hint.innerHTML = `<span dir="rtl">${G(KID, "העתיקי", "העתק")}:</span> <b>${w.en}</b>`;
+    else if (!s.ok && s.tries === 1) hint.textContent = hintOf(w.en);
+
+    const check = () => {
+      if (s.ok) return;
+      const v = inp.value;
+      if (!v.trim()) { inp.focus(); return; }
+      s.tries++; s.typed = v;
+      if (enNorm(v) === enNorm(w.en)) {
+        if (s.first === null) s.first = true;
+        s.ok = true; beep(true);
+        fb.className = "feedback ok"; fb.textContent = praise() + " " + w.en;
+        inp.disabled = true; hint.textContent = ""; document.getElementById("check").hidden = true;
+        nx.textContent = q === questions.length - 1 ? "סיום 🎉" : "הבא ⬅";
+        setTimeout(() => say(w.en), 300);
+        setTimeout(() => { if (my === token && scr === SCREEN) go(1); }, 1900);
+      } else {
+        if (s.first === null) s.first = false;
+        beep(false); fb.className = "feedback bad";
+        if (s.tries === 1) { fb.textContent = G(KID, "כמעט! הנה רמז – נסי שוב 💪", "כמעט! הנה רמז – נסה שוב 💪"); hint.textContent = hintOf(w.en); }
+        else { fb.textContent = G(KID, "לא נורא! תסתכלי איך כותבים ותעתיקי ✍️", "לא נורא! תסתכל איך כותבים ותעתיק ✍️"); hint.innerHTML = `<span dir="rtl">${G(KID, "העתיקי", "העתק")}:</span> <b>${w.en}</b>`; }
+        say(w.en); inp.select();
+      }
+    };
+    document.getElementById("check").onclick = check;
+    inp.onkeydown = e => { if (e.key === "Enter") check(); };
+  };
+
+  const finish = () => {
+    const good = st.filter(s => s.first).length, n = questions.length;
+    const stars = good >= n - 1 ? 3 : good >= n / 2 ? 2 : 1;
+    saveStars(t.id + ":dict", stars);
+    saveResult(t.id + ":dict", good, n);
+    const miss = questions.filter((w, i) => !st[i].first);
+    showDone(t, stars, `${G(KID, "כתבת", "כתבת")} נכון בפעם הראשונה ${good} מתוך ${n}` +
+      (miss.length ? `<br><span style="font-size:.95rem">כדאי לתרגל עוד: <span class="en">${miss.map(w => w.en).join(" · ")}</span></span>` : " 🤩"));
+  };
+  draw();
+}

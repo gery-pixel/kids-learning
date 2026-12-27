@@ -206,3 +206,11 @@ svg text { direction: ltr; unicode-bidi: bidi-override; }
 .michelp { text-align: right; background: #fff8e6; border: 2px solid #ffd166; border-radius: 16px; padding: 14px 18px; margin-top: 14px; font-size: 1.05rem; line-height: 1.7; }
 .michelp ol { margin: 8px 0; padding-right: 22px; }
 .michelp .muted { color: var(--muted); font-size: .95rem; }
+
+/* הכתבה באנגלית */
+.dictin { display: block; width: min(100%, 360px); margin: 6px auto; font-size: 1.6rem; padding: 12px 14px; text-align: center;
+  border: 3px solid #e2e6f0; border-radius: 16px; font-family: inherit; background: #fff; }
+.dictin:focus { outline: none; border-color: var(--accent); }
+.dictin:disabled { background: #eafaf2; border-color: #22b07d; color: #137a55; }
+.hint { min-height: 1.6em; font-size: 1.3rem; letter-spacing: 1px; color: var(--muted); margin: 4px 0; }
+.hint b { color: #333; font-size: 1.4rem; }
